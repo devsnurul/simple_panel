@@ -2,6 +2,7 @@
 package config
 
 import (
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -10,11 +11,14 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/devsnurul/simple_panel/internal/secret"
 )
 
 type Config struct {
 	DatabaseURL    string
 	ListenAddr     string
+	SecretKey      []byte // encrypts stored secrets; empty when not configured
 	PublicURL      string // without a trailing slash; empty when unknown
 	TrustedProxies []netip.Prefix
 	CookieSecure   bool
@@ -41,6 +45,13 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	if c.DatabaseURL == "" {
 		fail("DATABASE_URL", errors.New("is required"))
+	}
+	if raw := get("SECRET_KEY", ""); raw != "" {
+		key, err := base64.StdEncoding.DecodeString(raw)
+		if err != nil || len(key) != secret.KeySize {
+			fail("SECRET_KEY", errors.New("must be 32 random bytes in base64, for example from: openssl rand -base64 32"))
+		}
+		c.SecretKey = key
 	}
 	if raw := get("PUBLIC_URL", ""); raw != "" {
 		u, err := url.Parse(raw)

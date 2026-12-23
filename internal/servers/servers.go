@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/netip"
 	"strings"
@@ -60,6 +61,26 @@ type Server struct {
 	LastSeenAt   *time.Time             `json:"last_seen_at"`
 	CreatedAt    time.Time              `json:"created_at"`
 }
+
+// Problems says in words why the server needs attention.
+func (s Server) Problems() []string {
+	problems := []string{}
+	switch s.Status {
+	case Offline:
+		problems = append(problems, "The server is offline.")
+	case Warning:
+		if p := s.Metrics.MemoryPercent(); p >= warningPercent {
+			problems = append(problems, fmt.Sprintf("Memory is %.0f%% full.", p))
+		}
+		if p := s.Metrics.DiskPercent(); p >= warningPercent {
+			problems = append(problems, fmt.Sprintf("The disk is %.0f%% full.", p))
+		}
+	}
+	return problems
+}
+
+// Periods are the ranges History is offered for.
+var Periods = map[string]time.Duration{"1h": time.Hour, "24h": 24 * time.Hour, "7d": MetricsRetention}
 
 const serverColumns = `id, name, public_key IS NOT NULL, system, agent_version, capabilities, metrics, last_seen_at, created_at`
 

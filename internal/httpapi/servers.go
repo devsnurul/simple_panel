@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"cmp"
 	"net/http"
 	"time"
 
@@ -54,7 +55,7 @@ func (s *Server) serverMetrics(_ http.ResponseWriter, r request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	period, ok := map[string]time.Duration{"": time.Hour, "1h": time.Hour, "24h": 24 * time.Hour, "7d": servers.MetricsRetention}[r.URL.Query().Get("period")]
+	period, ok := servers.Periods[cmp.Or(r.URL.Query().Get("period"), "1h")]
 	if !ok {
 		return nil, badRequest("The period must be 1h, 24h or 7d.")
 	}

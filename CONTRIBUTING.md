@@ -37,3 +37,13 @@ works but the browser logs 404 errors. Build releases on Linux.
 
 Pull requests should state the problem, the solution, security considerations, the
 tests performed and any breaking change, with screenshots for interface changes.
+
+## Releasing
+
+1. On a `release/*` branch, move the entries under *Unreleased* in `CHANGELOG.md` to a section
+   named `## VERSION - DATE`, and merge it into `main`.
+2. When CI has passed on `main`, tag that commit and push the tag:
+   `git tag -a vVERSION -m vVERSION && git push origin vVERSION`
+
+The release workflow tests the tag again, builds the archives and publishes them. A version
+with a suffix such as `-alpha.1` becomes a pre-release. Never move or reuse a tag.

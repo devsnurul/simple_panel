@@ -4,12 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -54,5 +55,7 @@ jobs:
           sudo useradd --system simplepanel-agent
           sudo install -m 755 bin/simplepanel-agent-linux-amd64 /usr/local/bin/simplepanel-agent
           systemd-analyze verify installers/agent/simplepanel-agent.service
+      - name: Check that release archives can be built
+        run: ./scripts/release.sh ci
       - run: npm run lint && npm test && npm audit --audit-level=high
         working-directory: web

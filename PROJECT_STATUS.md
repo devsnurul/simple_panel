@@ -15,12 +15,13 @@ Updated: 2026-12-23. Release status: **pre-alpha, no release**. Current mileston
 | Secure enrollment, key rotation, revocation | Done |
 | Several servers from one panel | Done |
 | Health monitoring | Done: status, current readings, seven days of CPU, memory and disk history |
+| AI access through MCP, phase 1 | Done for servers and monitoring: 11 read-only tools, OAuth, dashboard, activity log. Application inspection waits for applications. |
 | Installer and releases | Not started. Both programs are built from source and installed by hand. |
 
 ## Not started
 
 MVP 2 to MVP 4: applications, Docker, proxy, domains, certificates, databases, storage,
-backups, templates and Kubernetes. See [ROADMAP.md](ROADMAP.md).
+backups, templates and Kubernetes, and MCP phases 2 to 4 (including approvals, prompts, resources and STDIO). See [ROADMAP.md](ROADMAP.md).
 
 ## Test coverage
 
@@ -30,20 +31,24 @@ backups, templates and Kubernetes. See [ROADMAP.md](ROADMAP.md).
 | Task retries, timeouts, cancellation, shutdown, crash recovery | Integration tests on PostgreSQL |
 | Every route against every role, input, cross-origin, rate limits | API tests |
 | Enrollment, several servers, offline detection, key rotation, replacement, removal, local policy | The real agent against the real control plane, with simulated readings |
+| Every MCP tool, four protocol versions, OAuth misuse, expiry, revocation, user and server isolation | The official SDK's client against the real control plane |
 | Reading metrics | Fixtures, and the real kernel on Linux |
-| Sign-in, navigation, adding a server, chart gaps | Component tests |
+| Sign-in, navigation, adding a server, chart gaps, AI consent and settings | Component tests |
 | Command line, startup and shutdown, systemd unit in use, `systemctl` output of a real server | Not automated |
 
 The main flows were also checked by hand-run browser automation on Windows.
 
 ## Known limitations and technical debt
 
+- **No commercial AI application has been connected yet.** See the
+  [compatibility table](docs/mcp/README.md#client-compatibility).
+- Projects do not exist, so AI clients are limited by server but not by project.
 - **The agent has not yet run as a service on a real VPS.** CI checks the unit file only
   for validity.
 - An agent and its panel must reach each other over HTTPS with a trusted certificate.
   Setting up that proxy is manual.
 - Readings that arrive while the panel is down are lost, not buffered.
-- Network history is stored but shown only as a current value.
+- Network history is stored but shown only as a current value, except to AI clients.
 - Invitations and self-service password reset are missing. An administrator sets the
   first password.
 - The interface polls: every 2 seconds while a task runs, every 15 seconds for servers.

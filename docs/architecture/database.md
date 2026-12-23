@@ -24,6 +24,11 @@ truth; this page explains intent.
 | `task_logs` | Task output | Cascades with the task. |
 | `servers` | Managed servers | Holds the agent's public key, a pending key during rotation, a hashed enrollment token and the latest readings. Online status is not stored; it is whether a connection exists. |
 | `server_metrics` | History | One row per server and minute, kept for seven days. |
+| `mcp_settings` | AI access switch and blocked tools | A single row. |
+| `mcp_clients` | AI applications | Self-registered. Removed when unused for a day. |
+| `mcp_grants` | One user's consent for one client | `server_ids` is null for all servers. Revoked by password change and deactivation. |
+| `mcp_tokens` | Codes, access and refresh tokens | Hashed. Used refresh tokens stay until they expire, to detect copies. |
+| `mcp_activity` | AI tool calls | Pruned with the audit log. |
 
 ## Planned tables
 

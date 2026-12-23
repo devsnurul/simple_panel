@@ -118,3 +118,26 @@ same definition and both validate. There is deliberately no generic command oper
 At most 10,080 small rows per server, so PostgreSQL needs neither an extension nor
 rollups. Charts average rows into at most 120 points when read. *Revisit* when longer
 history is needed.
+
+## 18. MCP is a core interface built on the existing services
+
+Official product decision. Tools call the same domain packages as the REST API, so a rule
+cannot be missing from one of them. Tools exist only for features that exist. Protocol code stays in
+`internal/mcpgateway`. *Dependency:* the official Go SDK,
+`github.com/modelcontextprotocol/go-sdk`, which tracks a protocol that still changes.
+
+## 19. The panel is its own OAuth authorization server
+
+A self-hosted panel cannot assume an external identity provider. The server is small because
+it supports one resource, public clients and one flow. Tokens are random and looked up on every
+request, not signed: revocation is immediate, and one query costs little here. The
+resource identifier comes from configuration, never from the request's host header.
+Metadata documents are the recommended way for clients to identify themselves.
+Dynamic registration is deprecated but still what many clients use, so both work.
+
+## 20. AI clients are read-only until approvals exist
+
+An assistant reads text that others control, such as service names, and can be misled by it. So
+limits are enforced by the server and never by instructions to the model. Tools that
+change something need multi-factor authentication for people and an approval step outside
+the client first. AI access is off until an owner or administrator turns it on.

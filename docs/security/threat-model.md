@@ -36,6 +36,12 @@ Whoever controls Simple Panel controls every server it manages. Items marked
 | Compromised control plane | The agent accepts registered operations only, validates input again and honors a local deny list |
 | Agent redirected to another host | HTTPS required, redirects refused |
 | Command injection | Typed operations, argument lists, no shell |
+| AI client doing more than its user may | Role, tool, server and connection checked in the control plane on every request; no tool changes access |
+| Instructions hidden in server data misleading an AI model | Limits do not depend on the model; all tools are read-only; data is described to it as untrusted |
+| Stolen AI token | One hour of access, bound to this panel, hashed at rest, immediate revocation; reuse of a code or refresh token ends the connection |
+| AI authorization code intercepted | PKCE required, exact redirect address, five minutes, single use |
+| Tricking a user into connecting an attacker's client | Consent page behind sign-in, protected from framing and cross-site requests; shows whether the identity is verified and where the answer goes |
+| Request forgery through client metadata addresses | HTTPS to public addresses only, checked on the resolved address; no redirects; size and time limits |
 | Request forgery through webhooks and Git URLs *(planned)* | Resolve, reject private ranges, pin the resolved address |
 | Path traversal *(planned)* | Go `os.Root` for all managed directories |
 | Stored credential theft *(planned)* | AES-256-GCM with a key kept outside the database |
@@ -44,6 +50,10 @@ Whoever controls Simple Panel controls every server it manages. Items marked
 
 ## Accepted for now
 
+- Data an AI client reads leaves the panel and is handled by its provider. The user decides
+  this when connecting it.
+- Anyone who reaches the panel can register an AI client. That grants nothing, is rate
+  limited, and unused ones are deleted.
 - No multi-factor authentication. **Required before any operation that changes a
   managed server.**
 - An enrollment token appears in the process list while the enroll command runs. It is

@@ -8,6 +8,7 @@ built as a modular monolith, plus one agent per managed server. Parts marked
 Browser ──HTTPS──> reverse proxy ──> simplepanel (control plane) ──> PostgreSQL
                         ▲             ├─ embedded web UI
                         │             ├─ REST API  /api/v1
+                        │             ├─ MCP gateway /mcp  <── AI applications
                         │             ├─ agent hub
                         │             └─ task workers
                         │
@@ -37,6 +38,8 @@ internal/audit/      append-only audit trail
 internal/agentproto/ messages and operations shared by control plane and agent
 internal/servers/    managed servers, enrollment, metrics, agent connections
 internal/agent/      agent: key storage, connection, metrics, operations
+internal/mcpgateway/ MCP tools for AI applications, their OAuth server and activity log
+internal/safehttp/   fetching of addresses chosen by others
 internal/tasks/      durable background task queue
 internal/maintenance/ daily removal of expired data
 internal/httpapi/    routing, middleware, handlers
@@ -76,6 +79,20 @@ payload, status, progress, attempts, timeout and optional idempotency key.
 | Users | Role | What their permissions allow, checked by the control plane |
 
 The agent does not rely on the control plane having validated a request.
+
+## AI access
+
+MCP is an official interface next to the REST API. A tool is an entry in one registry with
+a name, category, permission and typed input and output. It calls the same domain packages as
+the dashboard, and through them the same operation registry and agent. MCP has no
+operations of its own.
+
+```text
+bearer token → user active? → tool allowed by role and settings? → server allowed? → domain package → activity log
+```
+
+Only the `read` category exists. Tools that change something come with approvals that a
+person gives in the panel, never the client. See [AI access](docs/mcp/README.md).
 
 ## Application hosting *(planned)*
 

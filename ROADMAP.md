@@ -24,4 +24,18 @@ order, and each must be usable before the next one starts.
 7. Reverse proxy provider, domains and certificates.
 8. Runtime profiles, starting with Node.js.
 
+## AI and MCP
+
+Official module, built alongside the milestones. A tool is added with the feature it
+uses, never before.
+
+| Phase | Contents | Depends on |
+|---|---|---|
+| 1 | Remote server, OAuth, tool registry, server and monitoring tools, dashboard | Done, except application inspection, which needs applications |
+| 2 | Docker, deployment, log, database, domain and certificate tools; more detailed permissions | MVP 2 and 3, multi-factor authentication, basic approvals |
+| 3 | Configurable approval policies, local STDIO server, prompts, Kubernetes and backup tools, more audit tools | Phase 2, MVP 3 and 4 |
+| 4 | Workflows, resources, third-party integrations, wider client support | Phase 3 |
+
+No tool that changes something is released without approvals, even if its phase has begun.
+
 Invitations and self-service password reset follow once email delivery exists.

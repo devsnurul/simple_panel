@@ -11,6 +11,7 @@ applications, manage servers, databases, domains and backups from one web UI.
 
 - Connect several servers to one panel through a lightweight agent.
 - See CPU, memory, disk, network, uptime and system services for each server.
+- Connect an AI assistant through [MCP](docs/mcp/README.md) and ask about your servers. It is read-only.
 - Accounts with roles, an audit log and background tasks.
 
 ## What is planned
@@ -37,7 +38,7 @@ reasoning.
 - [Running from source](docs/installation/from-source.md),
   [installing the agent](docs/installation/agent.md) and
   [configuration](docs/configuration/README.md)
-- [API](docs/api/README.md)
+- [API](docs/api/README.md) and [AI access through MCP](docs/mcp/README.md)
 - [Contributing](CONTRIBUTING.md)
 
 ## License

@@ -11,6 +11,8 @@ for what is next. [CONTRIBUTING.md](CONTRIBUTING.md) has setup and checks.
   `internal/agentproto` with typed input and output, a permission and a timeout.
 - Every API route declares its permission in `internal/httpapi/httpapi.go` and appears
   in `openapi.json`. The interface may hide things but never enforces anything.
+- An MCP tool is an entry in `internal/mcpgateway/tools.go` that calls a domain package. It
+  never has its own operations, and none may change anything until approvals exist.
 - Changes and their audit entries are written in the same transaction.
 - Slow or failure-prone work is a task, and task handlers are safe to repeat.
 - Secrets never reach logs, task output, audit details or API responses.

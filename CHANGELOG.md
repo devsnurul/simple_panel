@@ -13,4 +13,7 @@ Follows [Keep a Changelog](https://keepachangelog.com). There is no release yet.
 - Durable background tasks with retries, cancellation, progress and output.
 - Server agent for Linux with secure enrollment, key rotation and local restrictions.
 - Multiple servers with status, live readings, services and seven days of history.
+- MCP server for AI assistants with read-only server and monitoring tools, OAuth
+  sign-in, access per server, tool blocking and an activity log.
+- `SIMPLEPANEL_PUBLIC_URL` setting.
 - OpenAPI description of the REST API.

@@ -1,8 +1,16 @@
 # Changelog
 
-Follows [Keep a Changelog](https://keepachangelog.com). There is no release yet.
+Follows [Keep a Changelog](https://keepachangelog.com). Versions follow
+[Semantic Versioning](https://semver.org). Before 1.0 anything may change.
 
 ## Unreleased
+
+## 0.1.0-alpha.1 - 2026-12-23
+
+First release, for evaluation only. It shows the health of your servers. It cannot change a
+server or deploy applications, and there is no installer. Do not expose it to the
+internet. It has not yet run as a service on a real VPS or been connected to a commercial AI
+application.
 
 ### Added
 

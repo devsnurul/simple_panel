@@ -1,7 +1,6 @@
 # Running from source
 
-There is no installer or release yet. These steps are for evaluation and
-development, not production.
+For development. To try Simple Panel, use a [release](release.md).
 
 Requirements: Go 1.27, Node.js 22.13 or newer, PostgreSQL 16 or newer, and `make`.
 

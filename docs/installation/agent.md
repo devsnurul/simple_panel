@@ -1,7 +1,6 @@
 # Installing the agent
 
-There are no released packages yet, so the agent is built from source and installed by
-hand. It needs Linux with systemd 246 or newer, for example Ubuntu 22.04 or Debian 11.
+The agent is installed by hand for now. It needs Linux with systemd 246 or newer, for example Ubuntu 22.04 or Debian 11.
 It opens no ports.
 
 The control plane must be reachable over HTTPS with a certificate the server trusts.
@@ -9,12 +8,13 @@ Plain HTTP is accepted only when both run on the same machine. A proxy in front 
 control plane must allow WebSocket upgrades for `/api/v1/agent/connect` and keep idle
 connections open for at least 60 seconds.
 
-1. Build it: `make agent` creates `bin/simplepanel-agent-linux-amd64` and `-arm64`. Copy
-   the right one, and `installers/agent/simplepanel-agent.service`, to the server.
-2. On the server:
+1. On the server, download, check and unpack `simplepanel-agent_VERSION_linux_ARCH.tar.gz` as
+   described for the [panel](release.md). It contains the program and its service file. To build
+   from source instead, run `make agent` and use `installers/agent/simplepanel-agent.service`.
+2. In the unpacked directory:
 
    ```bash
-   sudo install -m 755 simplepanel-agent-linux-amd64 /usr/local/bin/simplepanel-agent
+   sudo install -m 755 simplepanel-agent /usr/local/bin/simplepanel-agent
    sudo install -m 644 simplepanel-agent.service /etc/systemd/system/
    sudo useradd --system --shell /usr/sbin/nologin simplepanel-agent
    sudo install -d -o simplepanel-agent -g simplepanel-agent -m 700 /var/lib/simplepanel-agent

@@ -1,6 +1,7 @@
 # Project status
 
-Updated: 2026-12-23. Release status: **pre-alpha, no release**. Current milestone:
+Updated: 2026-12-23. Release status: **pre-alpha**, see the
+[releases page](https://github.com/devsnurul/simple_panel/releases). Current milestone:
 **MVP 1, core platform**.
 
 ## MVP 1
@@ -16,7 +17,8 @@ Updated: 2026-12-23. Release status: **pre-alpha, no release**. Current mileston
 | Several servers from one panel | Done |
 | Health monitoring | Done: status, current readings, seven days of CPU, memory and disk history |
 | AI access through MCP, phase 1 | Done for servers and monitoring: 11 read-only tools, OAuth, dashboard, activity log. Application inspection waits for applications. |
-| Installer and releases | Not started. Both programs are built from source and installed by hand. |
+| Releases | Built, tested and published by a workflow when a version tag is pushed |
+| Installer | Not started. Both programs are installed by hand. |
 
 ## Not started
 
@@ -36,7 +38,9 @@ backups, templates and Kubernetes, and MCP phases 2 to 4 (including approvals, p
 | Sign-in, two-factor setup, navigation, adding a server, chart gaps, AI consent and settings | Component tests |
 | Command line, startup and shutdown, systemd unit in use, `systemctl` output of a real server | Not automated |
 
-The main flows were also checked by hand-run browser automation on Windows.
+The main flows were also checked by hand-run browser automation on Windows. The release
+archives were tried by hand on Ubuntu 24.04 in a container: panel, enrollment and live readings,
+without systemd.
 
 ## Known limitations and technical debt
 

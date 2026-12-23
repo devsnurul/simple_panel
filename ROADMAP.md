@@ -13,7 +13,7 @@ order, and each must be usable before the next one starts.
 
 ## Next tasks, in order
 
-1. Installer and signed releases for the control plane and agent, tested on clean
+1. Installer for the control plane and agent, tested on clean
    Ubuntu LTS and Debian machines.
 2. Restricted root executor for the agent. Operations that change a server must require
    two-factor sign-in.

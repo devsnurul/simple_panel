@@ -35,6 +35,7 @@ reasoning.
   [agent](docs/architecture/agent.md)
 - [Threat model](docs/security/threat-model.md) and
   [reporting a vulnerability](SECURITY.md)
+- [Installing a release](docs/installation/release.md)
 - [Running from source](docs/installation/from-source.md),
   [installing the agent](docs/installation/agent.md) and
   [configuration](docs/configuration/README.md)

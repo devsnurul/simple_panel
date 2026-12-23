@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/devsnurul/simple_panel/internal/identity"
+	"github.com/devsnurul/simple_panel/internal/servers"
 	"github.com/devsnurul/simple_panel/internal/tasks"
 )
 
@@ -19,7 +20,7 @@ const (
 
 // Cleanup returns the cleanup task kind. The queue is passed as a function
 // because it is built from the kinds it runs.
-func Cleanup(pool *pgxpool.Pool, users *identity.Service, queue func() *tasks.Queue, auditRetention time.Duration) tasks.Kind {
+func Cleanup(pool *pgxpool.Pool, users *identity.Service, fleet *servers.Service, queue func() *tasks.Queue, auditRetention time.Duration) tasks.Kind {
 	return tasks.Kind{Timeout: 10 * time.Minute, MaxAttempts: 3, Handler: func(ctx context.Context, run *tasks.Run) error {
 		steps := []struct {
 			name string
@@ -30,6 +31,7 @@ func Cleanup(pool *pgxpool.Pool, users *identity.Service, queue func() *tasks.Qu
 				tag, err := pool.Exec(ctx, `DELETE FROM audit_logs WHERE created_at < $1`, time.Now().Add(-auditRetention))
 				return tag.RowsAffected(), err
 			}},
+			{"old server metrics", func() (int64, error) { return fleet.DeleteOldMetrics(ctx) }},
 			{"old finished tasks", func() (int64, error) {
 				return queue().DeleteFinishedBefore(ctx, time.Now().Add(-taskRetention))
 			}},

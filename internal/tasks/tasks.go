@@ -49,12 +49,13 @@ type Task struct {
 	MaxAttempts     int        `json:"max_attempts"`
 	CancelRequested bool       `json:"cancel_requested"`
 	CreatedBy       *int64     `json:"created_by"`
+	ServerID        *int64     `json:"server_id"`
 	CreatedAt       time.Time  `json:"created_at"`
 	FinishedAt      *time.Time `json:"finished_at"`
 }
 
 const taskColumns = `id, kind, status, progress, error, attempts, max_attempts, cancel_requested,
-	created_by, created_at, finished_at`
+	created_by, server_id, created_at, finished_at`
 
 type LogLine struct {
 	ID        int64     `json:"id"`
@@ -92,6 +93,7 @@ type Request struct {
 	Payload        any
 	IdempotencyKey string
 	CreatedBy      *int64
+	ServerID       *int64
 	IP             netip.Addr
 }
 
@@ -109,9 +111,9 @@ func (q *Queue) Enqueue(ctx context.Context, r Request) (t Task, err error) {
 		return Task{}, err
 	}
 	err = pgx.BeginFunc(ctx, q.pool, func(tx pgx.Tx) error {
-		rows, _ := tx.Query(ctx, `INSERT INTO tasks (kind, payload, idempotency_key, created_by, max_attempts)
-			VALUES ($1, $2, NULLIF($3, ''), $4, $5) ON CONFLICT (idempotency_key) DO NOTHING
-			RETURNING `+taskColumns, r.Kind, payload, r.IdempotencyKey, r.CreatedBy, kind.MaxAttempts)
+		rows, _ := tx.Query(ctx, `INSERT INTO tasks (kind, payload, idempotency_key, created_by, max_attempts, server_id)
+			VALUES ($1, $2, NULLIF($3, ''), $4, $5, $6) ON CONFLICT (idempotency_key) DO NOTHING
+			RETURNING `+taskColumns, r.Kind, payload, r.IdempotencyKey, r.CreatedBy, kind.MaxAttempts, r.ServerID)
 		t, err = pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[Task])
 		if errors.Is(err, pgx.ErrNoRows) {
 			rows, _ := tx.Query(ctx, `SELECT `+taskColumns+` FROM tasks WHERE idempotency_key = $1`, r.IdempotencyKey)
@@ -121,8 +123,12 @@ func (q *Queue) Enqueue(ctx context.Context, r Request) (t Task, err error) {
 		if err != nil || r.CreatedBy == nil {
 			return err
 		}
+		details := map[string]any{"kind": r.Kind}
+		if r.ServerID != nil {
+			details["server_id"] = *r.ServerID
+		}
 		return audit.Write(ctx, tx, audit.Entry{ActorID: r.CreatedBy, Action: "task.create", TargetType: "task",
-			TargetID: &t.ID, IP: r.IP, Details: map[string]any{"kind": r.Kind}})
+			TargetID: &t.ID, IP: r.IP, Details: details})
 	})
 	if err == nil {
 		q.signal()
@@ -137,9 +143,11 @@ func (q *Queue) signal() {
 	}
 }
 
-// List returns tasks with an ID below before, newest first.
-func (q *Queue) List(ctx context.Context, before int64, limit int) ([]Task, error) {
-	rows, err := q.pool.Query(ctx, `SELECT `+taskColumns+` FROM tasks WHERE id < $1 ORDER BY id DESC LIMIT $2`, before, limit)
+// List returns tasks with an ID below before, newest first. A serverID limits
+// it to that server.
+func (q *Queue) List(ctx context.Context, serverID *int64, before int64, limit int) ([]Task, error) {
+	rows, err := q.pool.Query(ctx, `SELECT `+taskColumns+` FROM tasks
+		WHERE id < $1 AND ($3::bigint IS NULL OR server_id = $3) ORDER BY id DESC LIMIT $2`, before, limit, serverID)
 	if err != nil {
 		return nil, err
 	}
@@ -216,9 +224,10 @@ func (q *Queue) Work(ctx context.Context, workers int) {
 
 // Run is one attempt at a task.
 type Run struct {
-	TaskID  int64
-	Kind    string
-	Payload json.RawMessage
+	TaskID   int64
+	Kind     string
+	Payload  json.RawMessage
+	ServerID *int64
 
 	attempt, maxAttempts int
 	pool                 *pgxpool.Pool
@@ -255,8 +264,8 @@ func (q *Queue) claim(ctx context.Context) (*Run, error) {
 		WHERE id = (SELECT id FROM tasks
 			WHERE (status = 'queued' AND run_after <= now()) OR (status = 'running' AND lease_expires_at < now())
 			ORDER BY run_after, id LIMIT 1 FOR UPDATE SKIP LOCKED)
-		RETURNING id, kind, payload, attempts, max_attempts`, leaseLength.Seconds()).
-		Scan(&run.TaskID, &run.Kind, &run.Payload, &run.attempt, &run.maxAttempts)
+		RETURNING id, kind, payload, server_id, attempts, max_attempts`, leaseLength.Seconds()).
+		Scan(&run.TaskID, &run.Kind, &run.Payload, &run.ServerID, &run.attempt, &run.maxAttempts)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	} else if err != nil {

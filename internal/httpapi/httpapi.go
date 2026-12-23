@@ -19,10 +19,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/devsnurul/simple_panel/internal/agentproto"
 	"github.com/devsnurul/simple_panel/internal/audit"
 	"github.com/devsnurul/simple_panel/internal/config"
 	"github.com/devsnurul/simple_panel/internal/identity"
 	"github.com/devsnurul/simple_panel/internal/maintenance"
+	"github.com/devsnurul/simple_panel/internal/servers"
 	"github.com/devsnurul/simple_panel/internal/tasks"
 )
 
@@ -36,6 +38,7 @@ type Server struct {
 	Pool   *pgxpool.Pool
 	Users  *identity.Service
 	Tasks  *tasks.Queue
+	Fleet  *servers.Service
 	Log    *slog.Logger
 	Web    http.Handler
 
@@ -73,6 +76,15 @@ func (s *Server) routes() []route {
 		{"GET /api/v1/users", identity.ReadUsers, s.listUsers},
 		{"POST /api/v1/users", identity.ManageUsers, s.createUser},
 		{"PATCH /api/v1/users/{id}", identity.ManageUsers, s.updateUser},
+		{"GET /api/v1/servers", identity.ReadServers, s.listServers},
+		{"POST /api/v1/servers", identity.ManageServers, s.createServer},
+		{"GET /api/v1/servers/{id}", identity.ReadServers, s.getServer},
+		{"DELETE /api/v1/servers/{id}", identity.ManageServers, s.deleteServer},
+		{"POST /api/v1/servers/{id}/enrollment", identity.ManageServers, s.issueEnrollment},
+		{"GET /api/v1/servers/{id}/metrics", identity.ReadServers, s.serverMetrics},
+		{"GET /api/v1/servers/{id}/services", identity.Permission(agentproto.ListServices.Permission), s.serverServices},
+		{"POST /api/v1/servers/{id}/rotate-credentials", identity.Permission(agentproto.RotateCredentials.Permission), s.rotateCredentials},
+		{"POST " + agentproto.EnrollPath, public, s.enrollAgent},
 		{"GET /api/v1/audit-logs", identity.ReadAudit, s.listAudit},
 		{"GET /api/v1/tasks", identity.ReadTasks, s.listTasks},
 		{"GET /api/v1/tasks/{id}", identity.ReadTasks, s.getTask},
@@ -100,6 +112,13 @@ func (s *Server) Handler() http.Handler {
 	for _, rt := range s.routes() {
 		mux.Handle(rt.pattern, s.serve(rt))
 	}
+	mux.HandleFunc("GET "+agentproto.ConnectPath, func(w http.ResponseWriter, r *http.Request) {
+		if !s.limits.allow("agent:"+network(clientIP(r, s.Config.TrustedProxies)), 300, time.Minute) {
+			writeError(w, errRateLimited)
+			return
+		}
+		s.Fleet.ServeAgent(w, r)
+	})
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, apiError{status: http.StatusNotFound, Code: "not_found", Message: "No such endpoint."})
 	})
@@ -203,12 +222,22 @@ func toAPIError(err error) apiError {
 		{identity.ErrEmailTaken, apiError{status: http.StatusConflict, Code: "email_taken", Message: "This email is already in use.", Fields: map[string]string{"email": "This email is already in use."}}},
 		{identity.ErrOwnAccount, apiError{status: http.StatusConflict, Code: "own_account", Message: "You cannot change your own role or status."}},
 		{identity.ErrLastOwner, apiError{status: http.StatusConflict, Code: "last_owner", Message: "At least one active owner is required."}},
+		{servers.ErrNotFound, apiError{status: http.StatusNotFound, Code: "not_found", Message: "Server not found."}},
+		{servers.ErrNameTaken, apiError{status: http.StatusConflict, Code: "name_taken", Message: "This name is already in use.", Fields: map[string]string{"name": "This name is already in use."}}},
+		{servers.ErrInvalidToken, apiError{status: http.StatusUnauthorized, Code: "invalid_token", Message: "The enrollment token is invalid or has expired."}},
+		{servers.ErrNotConfirmed, apiError{status: http.StatusConflict, Code: "not_confirmed", Message: "Type the exact server name to confirm."}},
+		{servers.ErrOffline, apiError{status: http.StatusConflict, Code: "server_offline", Message: "The server is offline."}},
+		{servers.ErrUnsupported, apiError{status: http.StatusConflict, Code: "unsupported", Message: "The agent on this server does not support this."}},
+		{servers.ErrAgentTimedOut, apiError{status: http.StatusGatewayTimeout, Code: "agent_timeout", Message: "The server did not answer in time."}},
 		{tasks.ErrNotFound, apiError{status: http.StatusNotFound, Code: "not_found", Message: "Task not found."}},
 		{tasks.ErrFinished, apiError{status: http.StatusConflict, Code: "task_finished", Message: "This task has already finished."}},
 	} {
 		if errors.Is(err, m.err) {
 			return m.apiError
 		}
+	}
+	if e, ok := errors.AsType[servers.AgentError](err); ok {
+		return apiError{status: http.StatusBadGateway, Code: "agent_error", Message: "The server reported a problem: " + e.Message}
 	}
 	return apiError{status: http.StatusInternalServerError, Code: "internal", Message: "Something went wrong. Check the server log."}
 }
@@ -439,7 +468,17 @@ func (s *Server) listAudit(_ http.ResponseWriter, r request) (any, error) {
 }
 
 func (s *Server) listTasks(_ http.ResponseWriter, r request) (any, error) {
-	return paginate(r, func(t tasks.Task) int64 { return t.ID }, s.Tasks.List)
+	var serverID *int64
+	if v := r.URL.Query().Get("server_id"); v != "" {
+		id, err := strconv.ParseInt(v, 10, 64)
+		if err != nil {
+			return nil, badRequest("The server ID is not valid.")
+		}
+		serverID = &id
+	}
+	return paginate(r, func(t tasks.Task) int64 { return t.ID }, func(ctx context.Context, before int64, limit int) ([]tasks.Task, error) {
+		return s.Tasks.List(ctx, serverID, before, limit)
+	})
 }
 
 func (s *Server) getTask(_ http.ResponseWriter, r request) (any, error) {

@@ -11,10 +11,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/devsnurul/simple_panel/internal/agentproto"
 	"github.com/devsnurul/simple_panel/internal/config"
 	"github.com/devsnurul/simple_panel/internal/database/dbtest"
 	"github.com/devsnurul/simple_panel/internal/identity"
 	"github.com/devsnurul/simple_panel/internal/maintenance"
+	"github.com/devsnurul/simple_panel/internal/servers"
 	"github.com/devsnurul/simple_panel/internal/tasks"
 )
 
@@ -62,11 +64,14 @@ func setup(t *testing.T) (*Server, *client) {
 	pool := dbtest.New(t)
 	users := identity.NewService(pool)
 	log := slog.New(slog.DiscardHandler)
+	fleet := servers.NewService(pool, log)
+	t.Cleanup(fleet.Close)
 	var queue *tasks.Queue
 	queue = tasks.NewQueue(pool, log, map[string]tasks.Kind{
-		maintenance.CleanupKind: maintenance.Cleanup(pool, users, func() *tasks.Queue { return queue }, time.Hour),
+		maintenance.CleanupKind:           maintenance.Cleanup(pool, users, fleet, func() *tasks.Queue { return queue }, time.Hour),
+		agentproto.RotateCredentials.Name: fleet.Rotation(),
 	})
-	s := &Server{Config: config.Config{CookieSecure: true}, Pool: pool, Users: users, Tasks: queue, Log: log, Web: http.NotFoundHandler()}
+	s := &Server{Config: config.Config{CookieSecure: true}, Pool: pool, Users: users, Tasks: queue, Fleet: fleet, Log: log, Web: http.NotFoundHandler()}
 	c := &client{t: t, h: s.Handler()}
 	password, err := users.CreateOwner(context.Background(), "owner@example.com", "Owner")
 	if err != nil {

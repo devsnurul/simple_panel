@@ -16,11 +16,13 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/devsnurul/simple_panel/internal/agentproto"
 	"github.com/devsnurul/simple_panel/internal/config"
 	"github.com/devsnurul/simple_panel/internal/database"
 	"github.com/devsnurul/simple_panel/internal/httpapi"
 	"github.com/devsnurul/simple_panel/internal/identity"
 	"github.com/devsnurul/simple_panel/internal/maintenance"
+	"github.com/devsnurul/simple_panel/internal/servers"
 	"github.com/devsnurul/simple_panel/internal/tasks"
 	"github.com/devsnurul/simple_panel/internal/webui"
 )
@@ -102,11 +104,13 @@ func run(ctx context.Context, args []string) error {
 func serve(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, users *identity.Service) error {
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel}))
 
+	fleet := servers.NewService(pool, log)
 	var queue *tasks.Queue
 	queue = tasks.NewQueue(pool, log, map[string]tasks.Kind{
-		maintenance.CleanupKind: maintenance.Cleanup(pool, users, func() *tasks.Queue { return queue }, cfg.AuditRetention),
+		maintenance.CleanupKind:           maintenance.Cleanup(pool, users, fleet, func() *tasks.Queue { return queue }, cfg.AuditRetention),
+		agentproto.RotateCredentials.Name: fleet.Rotation(),
 	})
-	api := &httpapi.Server{Config: cfg, Pool: pool, Users: users, Tasks: queue, Log: log, Web: webui.Handler()}
+	api := &httpapi.Server{Config: cfg, Pool: pool, Users: users, Tasks: queue, Fleet: fleet, Log: log, Web: webui.Handler()}
 	server := &http.Server{
 		Addr:              cfg.ListenAddr,
 		Handler:           api.Handler(),
@@ -137,6 +141,7 @@ func serve(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, users *id
 		err = server.Shutdown(shutdownCtx)
 	}
 	stop()
+	fleet.Close()
 	background.Wait()
 	return err
 }

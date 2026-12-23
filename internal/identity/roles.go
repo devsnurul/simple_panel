@@ -20,14 +20,17 @@ const (
 	ReadAudit   Permission = "audit.read"
 	ReadTasks   Permission = "tasks.read"
 	ManageTasks Permission = "tasks.manage"
+
+	ReadServers   Permission = "servers.read"
+	ManageServers Permission = "servers.manage"
 )
 
 var rolePermissions = map[Role][]Permission{
-	Owner:     {ReadUsers, ManageUsers, ReadAudit, ReadTasks, ManageTasks},
-	Admin:     {ReadUsers, ManageUsers, ReadAudit, ReadTasks, ManageTasks},
-	Developer: {ReadTasks},
-	Operator:  {ReadTasks, ManageTasks},
-	Viewer:    {ReadTasks},
+	Owner:     {ReadUsers, ManageUsers, ReadAudit, ReadTasks, ManageTasks, ReadServers, ManageServers},
+	Admin:     {ReadUsers, ManageUsers, ReadAudit, ReadTasks, ManageTasks, ReadServers, ManageServers},
+	Developer: {ReadTasks, ReadServers},
+	Operator:  {ReadTasks, ManageTasks, ReadServers},
+	Viewer:    {ReadTasks, ReadServers},
 }
 
 func (r Role) Valid() bool { _, ok := rolePermissions[r]; return ok }

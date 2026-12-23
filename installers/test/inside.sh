@@ -5,7 +5,8 @@ set -euo pipefail
 email=owner@example.com
 log=/root/install.log
 step() { printf '\n### %s (%ss)\n' "$*" "$SECONDS"; }
-fail() { echo "FAILED: $*" >&2; tail -n 40 "$log" >&2 || true; exit 1; }
+# GitHub shows "::error::" lines without opening the log.
+fail() { echo "::error::FAILED: $*"; tail -n 40 "$log" >&2 || true; exit 1; }
 # Piped, as people run it.
 installer() { bash -s -- "$@" < /dist/install.sh > "$log" 2>&1; }
 refused() {
@@ -22,11 +23,13 @@ sign_in() {
   [ -n "$cookie" ] || fail "sign-in"
 }
 server_is_healthy() {
-  for _ in {1..20}; do
-    if api servers | grep '"status":"healthy"' >/dev/null; then return; fi
+  local start=$SECONDS
+  # After a longer outage the agent waits up to a minute between attempts.
+  for _ in {1..75}; do
+    if api servers | grep '"status":"healthy"' >/dev/null; then echo "healthy after $((SECONDS - start))s"; return; fi
     sleep 1
   done
-  api servers; fail "the server is not healthy"
+  api servers; journalctl -u simplepanel-agent -n 15 --no-pager -o cat; fail "the server is not healthy"
 }
 
 for _ in {1..120}; do

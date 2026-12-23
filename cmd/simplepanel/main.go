@@ -22,6 +22,8 @@ import (
 	"github.com/devsnurul/simple_panel/internal/httpapi"
 	"github.com/devsnurul/simple_panel/internal/identity"
 	"github.com/devsnurul/simple_panel/internal/maintenance"
+	"github.com/devsnurul/simple_panel/internal/mcpgateway"
+	"github.com/devsnurul/simple_panel/internal/safehttp"
 	"github.com/devsnurul/simple_panel/internal/servers"
 	"github.com/devsnurul/simple_panel/internal/tasks"
 	"github.com/devsnurul/simple_panel/internal/webui"
@@ -105,12 +107,15 @@ func serve(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, users *id
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel}))
 
 	fleet := servers.NewService(pool, log)
+	ai := mcpgateway.New(pool, fleet, log, cfg.PublicURL, func(ctx context.Context, url string) ([]byte, error) {
+		return safehttp.Get(ctx, url, 64<<10)
+	})
 	var queue *tasks.Queue
 	queue = tasks.NewQueue(pool, log, map[string]tasks.Kind{
-		maintenance.CleanupKind:           maintenance.Cleanup(pool, users, fleet, func() *tasks.Queue { return queue }, cfg.AuditRetention),
+		maintenance.CleanupKind:           maintenance.Cleanup(pool, users, fleet, ai, func() *tasks.Queue { return queue }, cfg.AuditRetention),
 		agentproto.RotateCredentials.Name: fleet.Rotation(),
 	})
-	api := &httpapi.Server{Config: cfg, Pool: pool, Users: users, Tasks: queue, Fleet: fleet, Log: log, Web: webui.Handler()}
+	api := &httpapi.Server{Config: cfg, Pool: pool, Users: users, Tasks: queue, Fleet: fleet, AI: ai, Log: log, Web: webui.Handler()}
 	server := &http.Server{
 		Addr:              cfg.ListenAddr,
 		Handler:           api.Handler(),

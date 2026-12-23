@@ -206,6 +206,9 @@ func (s *Service) Update(ctx context.Context, actor Actor, id int64, c Changes) 
 			if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE user_id = $1`, id); err != nil {
 				return err
 			}
+			if err := disconnectAI(ctx, tx, id); err != nil {
+				return err
+			}
 		}
 		return audit.Write(ctx, tx, audit.Entry{ActorID: &actor.ID, Action: "user.update", TargetType: "user",
 			TargetID: &id, IP: actor.IP, Details: map[string]any{
@@ -257,6 +260,9 @@ func (s *Service) setPassword(ctx context.Context, actorID *int64, ip netip.Addr
 			return err
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2`, id, keepSession); err != nil {
+			return err
+		}
+		if err := disconnectAI(ctx, tx, id); err != nil {
 			return err
 		}
 		return audit.Write(ctx, tx, audit.Entry{ActorID: actorID, Action: "user.password_change",
@@ -339,6 +345,13 @@ func (s *Service) DeleteExpiredSessions(ctx context.Context) (int64, error) {
 	tag, err := s.pool.Exec(ctx, `DELETE FROM sessions
 		WHERE expires_at <= now() OR last_seen_at <= now() - make_interval(secs => $1)`, sessionIdle.Seconds())
 	return tag.RowsAffected(), err
+}
+
+// disconnectAI ends access given to AI applications. Like sessions, it must not
+// outlive a password that may have been stolen.
+func disconnectAI(ctx context.Context, tx pgx.Tx, userID int64) error {
+	_, err := tx.Exec(ctx, `UPDATE mcp_grants SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, userID)
+	return err
 }
 
 func hashToken(token string) []byte {

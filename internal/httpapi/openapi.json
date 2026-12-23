@@ -870,6 +870,337 @@
           }
         }
       }
+    },
+    "/api/v1/ai": {
+      "get": {
+        "summary": "Get the state of AI access and its tools (ai.connect)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AIOverview"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Turn AI access on or off (ai.manage)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "enabled"
+                ],
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/ai/tools/{name}": {
+      "patch": {
+        "summary": "Allow or block a tool for every AI client (ai.manage)",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "enabled"
+                ],
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/ai/clients": {
+      "get": {
+        "summary": "List your connected AI clients, or everyone's with ai.manage (ai.connect)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AIClient"
+                      }
+                    },
+                    "next_cursor": {
+                      "type": "string",
+                      "description": "Pass as cursor to get the next page. Absent on the last page."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/ai/clients/{id}": {
+      "delete": {
+        "summary": "Disconnect an AI client; others' clients need ai.manage (ai.connect)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ID"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/ai/activity": {
+      "get": {
+        "summary": "List what your AI clients did, or everyone's with ai.manage (ai.connect)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of a tool, client or user name"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "succeeded",
+                "failed",
+                "denied"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AIActivity"
+                      }
+                    },
+                    "next_cursor": {
+                      "type": "string",
+                      "description": "Pass as cursor to get the next page. Absent on the last page."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/ai/authorization/check": {
+      "post": {
+        "summary": "Describe an AI client's request for access (ai.connect)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIAuthorizationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AIConsent"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/ai/authorization": {
+      "post": {
+        "summary": "Approve or refuse an AI client (ai.connect)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "request",
+                  "approve"
+                ],
+                "properties": {
+                  "request": {
+                    "$ref": "#/components/schemas/AIAuthorizationRequest"
+                  },
+                  "approve": {
+                    "type": "boolean"
+                  },
+                  "server_ids": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "description": "Limit access to these servers; null allows all"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "redirect_url"
+                      ],
+                      "properties": {
+                        "redirect_url": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1392,6 +1723,274 @@
           },
           "sub": {
             "type": "string"
+          }
+        }
+      },
+      "AITool": {
+        "type": "object",
+        "required": [
+          "name",
+          "title",
+          "description",
+          "category",
+          "permission"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "read"
+            ]
+          },
+          "permission": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AIOverview": {
+        "type": "object",
+        "required": [
+          "configured",
+          "enabled",
+          "endpoint",
+          "tools"
+        ],
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "description": "Whether SIMPLEPANEL_PUBLIC_URL is set"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "endpoint": {
+            "type": "string"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AITool"
+            }
+          }
+        }
+      },
+      "AIClient": {
+        "type": "object",
+        "required": [
+          "id",
+          "client_name",
+          "client_id",
+          "user_id",
+          "user_email",
+          "server_ids",
+          "created_at",
+          "last_used_at",
+          "tools"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "client_name": {
+            "type": "string",
+            "description": "Chosen by the application itself"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "user_email": {
+            "type": "string"
+          },
+          "server_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Null means all servers"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tools it can use now"
+          }
+        }
+      },
+      "AIActivity": {
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "user_email",
+          "client_name",
+          "tool",
+          "category",
+          "server_id",
+          "approval",
+          "status",
+          "task_id",
+          "input",
+          "result",
+          "error",
+          "duration_ms"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user_email": {
+            "type": "string"
+          },
+          "client_name": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "server_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "approval": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed",
+              "denied"
+            ]
+          },
+          "task_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "input": {
+            "type": "object",
+            "description": "Arguments, with likely secrets removed"
+          },
+          "result": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "duration_ms": {
+            "type": "integer"
+          }
+        }
+      },
+      "AIAuthorizationRequest": {
+        "type": "object",
+        "required": [
+          "response_type",
+          "client_id",
+          "redirect_uri",
+          "code_challenge",
+          "code_challenge_method"
+        ],
+        "properties": {
+          "response_type": {
+            "type": "string"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "redirect_uri": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "string"
+          },
+          "code_challenge": {
+            "type": "string"
+          },
+          "code_challenge_method": {
+            "type": "string"
+          }
+        },
+        "description": "The OAuth parameters the application sent to /connect"
+      },
+      "AIConsent": {
+        "type": "object",
+        "required": [
+          "client_name",
+          "verified_host",
+          "redirect_host",
+          "local",
+          "tools"
+        ],
+        "properties": {
+          "client_name": {
+            "type": "string"
+          },
+          "verified_host": {
+            "type": "string",
+            "description": "Host the application proved to control, or empty"
+          },
+          "redirect_host": {
+            "type": "string"
+          },
+          "local": {
+            "type": "boolean",
+            "description": "The answer goes to a program on the user's own computer"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AITool"
+            }
           }
         }
       }

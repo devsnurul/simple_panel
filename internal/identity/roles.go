@@ -23,14 +23,18 @@ const (
 
 	ReadServers   Permission = "servers.read"
 	ManageServers Permission = "servers.manage"
+
+	// ConnectAI lets a user connect AI applications that act with their rights.
+	ConnectAI Permission = "ai.connect"
+	ManageAI  Permission = "ai.manage"
 )
 
 var rolePermissions = map[Role][]Permission{
-	Owner:     {ReadUsers, ManageUsers, ReadAudit, ReadTasks, ManageTasks, ReadServers, ManageServers},
-	Admin:     {ReadUsers, ManageUsers, ReadAudit, ReadTasks, ManageTasks, ReadServers, ManageServers},
-	Developer: {ReadTasks, ReadServers},
-	Operator:  {ReadTasks, ManageTasks, ReadServers},
-	Viewer:    {ReadTasks, ReadServers},
+	Owner:     {ReadUsers, ManageUsers, ReadAudit, ReadTasks, ManageTasks, ReadServers, ManageServers, ConnectAI, ManageAI},
+	Admin:     {ReadUsers, ManageUsers, ReadAudit, ReadTasks, ManageTasks, ReadServers, ManageServers, ConnectAI, ManageAI},
+	Developer: {ReadTasks, ReadServers, ConnectAI},
+	Operator:  {ReadTasks, ManageTasks, ReadServers, ConnectAI},
+	Viewer:    {ReadTasks, ReadServers, ConnectAI},
 }
 
 func (r Role) Valid() bool { _, ok := rolePermissions[r]; return ok }

@@ -24,6 +24,7 @@ import (
 	"github.com/devsnurul/simple_panel/internal/config"
 	"github.com/devsnurul/simple_panel/internal/identity"
 	"github.com/devsnurul/simple_panel/internal/maintenance"
+	"github.com/devsnurul/simple_panel/internal/mcpgateway"
 	"github.com/devsnurul/simple_panel/internal/servers"
 	"github.com/devsnurul/simple_panel/internal/tasks"
 )
@@ -39,6 +40,7 @@ type Server struct {
 	Users  *identity.Service
 	Tasks  *tasks.Queue
 	Fleet  *servers.Service
+	AI     *mcpgateway.Gateway
 	Log    *slog.Logger
 	Web    http.Handler
 
@@ -85,6 +87,14 @@ func (s *Server) routes() []route {
 		{"GET /api/v1/servers/{id}/services", identity.Permission(agentproto.ListServices.Permission), s.serverServices},
 		{"POST /api/v1/servers/{id}/rotate-credentials", identity.Permission(agentproto.RotateCredentials.Permission), s.rotateCredentials},
 		{"POST " + agentproto.EnrollPath, public, s.enrollAgent},
+		{"GET /api/v1/ai", identity.ConnectAI, s.aiOverview},
+		{"PATCH /api/v1/ai", identity.ManageAI, s.aiSettings},
+		{"PATCH /api/v1/ai/tools/{name}", identity.ManageAI, s.aiTool},
+		{"GET /api/v1/ai/clients", identity.ConnectAI, s.aiClients},
+		{"DELETE /api/v1/ai/clients/{id}", identity.ConnectAI, s.aiDisconnect},
+		{"GET /api/v1/ai/activity", identity.ConnectAI, s.aiActivity},
+		{"POST /api/v1/ai/authorization/check", identity.ConnectAI, s.aiDescribe},
+		{"POST /api/v1/ai/authorization", identity.ConnectAI, s.aiDecide},
 		{"GET /api/v1/audit-logs", identity.ReadAudit, s.listAudit},
 		{"GET /api/v1/tasks", identity.ReadTasks, s.listTasks},
 		{"GET /api/v1/tasks/{id}", identity.ReadTasks, s.getTask},
@@ -118,6 +128,19 @@ func (s *Server) Handler() http.Handler {
 			return
 		}
 		s.Fleet.ServeAgent(w, r)
+	})
+	s.AI.Register(mux, func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			from, limit, per := network(clientIP(r, s.Config.TrustedProxies)), 300, time.Minute
+			if r.URL.Path == mcpgateway.RegisterPath {
+				limit, per = 20, time.Hour // each registration is stored
+			}
+			if !s.limits.allow("ai:"+r.URL.Path+":"+from, limit, per) {
+				writeError(w, errRateLimited)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
 	})
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, apiError{status: http.StatusNotFound, Code: "not_found", Message: "No such endpoint."})
@@ -229,12 +252,19 @@ func toAPIError(err error) apiError {
 		{servers.ErrOffline, apiError{status: http.StatusConflict, Code: "server_offline", Message: "The server is offline."}},
 		{servers.ErrUnsupported, apiError{status: http.StatusConflict, Code: "unsupported", Message: "The agent on this server does not support this."}},
 		{servers.ErrAgentTimedOut, apiError{status: http.StatusGatewayTimeout, Code: "agent_timeout", Message: "The server did not answer in time."}},
+		{mcpgateway.ErrDisabled, apiError{status: http.StatusConflict, Code: "ai_disabled", Message: "AI access is turned off on this panel."}},
+		{mcpgateway.ErrNotConfigured, apiError{status: http.StatusConflict, Code: "ai_not_configured", Message: "Set SIMPLEPANEL_PUBLIC_URL on the server first."}},
+		{mcpgateway.ErrNotFound, apiError{status: http.StatusNotFound, Code: "not_found", Message: "AI client not found."}},
+		{mcpgateway.ErrUnknownTool, apiError{status: http.StatusNotFound, Code: "not_found", Message: "Tool not found."}},
 		{tasks.ErrNotFound, apiError{status: http.StatusNotFound, Code: "not_found", Message: "Task not found."}},
 		{tasks.ErrFinished, apiError{status: http.StatusConflict, Code: "task_finished", Message: "This task has already finished."}},
 	} {
 		if errors.Is(err, m.err) {
 			return m.apiError
 		}
+	}
+	if e, ok := errors.AsType[mcpgateway.RequestError](err); ok {
+		return apiError{status: http.StatusBadRequest, Code: "invalid_request", Message: e.Error()}
 	}
 	if e, ok := errors.AsType[servers.AgentError](err); ok {
 		return apiError{status: http.StatusBadGateway, Code: "agent_error", Message: "The server reported a problem: " + e.Message}

@@ -16,6 +16,7 @@ import (
 	"github.com/devsnurul/simple_panel/internal/database/dbtest"
 	"github.com/devsnurul/simple_panel/internal/identity"
 	"github.com/devsnurul/simple_panel/internal/maintenance"
+	"github.com/devsnurul/simple_panel/internal/mcpgateway"
 	"github.com/devsnurul/simple_panel/internal/servers"
 	"github.com/devsnurul/simple_panel/internal/tasks"
 )
@@ -66,12 +67,13 @@ func setup(t *testing.T) (*Server, *client) {
 	log := slog.New(slog.DiscardHandler)
 	fleet := servers.NewService(pool, log)
 	t.Cleanup(fleet.Close)
+	ai := mcpgateway.New(pool, fleet, log, "https://panel.example.com", fetchClientDocument)
 	var queue *tasks.Queue
 	queue = tasks.NewQueue(pool, log, map[string]tasks.Kind{
-		maintenance.CleanupKind:           maintenance.Cleanup(pool, users, fleet, func() *tasks.Queue { return queue }, time.Hour),
+		maintenance.CleanupKind:           maintenance.Cleanup(pool, users, fleet, ai, func() *tasks.Queue { return queue }, time.Hour),
 		agentproto.RotateCredentials.Name: fleet.Rotation(),
 	})
-	s := &Server{Config: config.Config{CookieSecure: true}, Pool: pool, Users: users, Tasks: queue, Fleet: fleet, Log: log, Web: http.NotFoundHandler()}
+	s := &Server{Config: config.Config{CookieSecure: true}, Pool: pool, Users: users, Tasks: queue, Fleet: fleet, AI: ai, Log: log, Web: http.NotFoundHandler()}
 	c := &client{t: t, h: s.Handler()}
 	password, err := users.CreateOwner(context.Background(), "owner@example.com", "Owner")
 	if err != nil {
@@ -107,7 +109,7 @@ func TestAuthorizationMatrix(t *testing.T) {
 			continue
 		}
 		method, path, _ := strings.Cut(rt.pattern, " ")
-		path = strings.Replace(path, "{id}", "999999", 1)
+		path = strings.NewReplacer("{id}", "999999", "{name}", "nothing").Replace(path)
 		anonymous.expect(401, method, path, "{}")
 		for role, c := range clients {
 			allowed := rt.access == signedIn || role.Can(rt.access)

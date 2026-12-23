@@ -18,6 +18,7 @@ import (
 	"github.com/devsnurul/simple_panel/internal/agentproto"
 	"github.com/devsnurul/simple_panel/internal/identity"
 	"github.com/devsnurul/simple_panel/internal/servers"
+	"github.com/devsnurul/simple_panel/internal/version"
 )
 
 // Category says how much harm a tool could do.
@@ -80,7 +81,7 @@ Readings are present only while a server is connected; last_seen_at says how old
 // caller may use.
 func (g *Gateway) serverFor(r *http.Request) *mcp.Server {
 	c := auth.TokenInfoFromContext(r.Context()).Extra["caller"].(*caller)
-	s := mcp.NewServer(&mcp.Implementation{Name: "simple-panel", Title: "Simple Panel", Version: "0.1.0"}, &mcp.ServerOptions{
+	s := mcp.NewServer(&mcp.Implementation{Name: "simple-panel", Title: "Simple Panel", Version: version.Version}, &mcp.ServerOptions{
 		Instructions: instructions, SchemaCache: g.schemas, Logger: g.log, Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{}},
 		// Answers depend on who asks, so they must not be shared or kept.
 		SetCacheable: func(_ context.Context, _ mcp.Request, v *mcp.Cacheable) { v.TTLMs, v.CacheScope = 0, "private" },

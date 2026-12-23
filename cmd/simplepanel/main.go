@@ -27,6 +27,7 @@ import (
 	"github.com/devsnurul/simple_panel/internal/secret"
 	"github.com/devsnurul/simple_panel/internal/servers"
 	"github.com/devsnurul/simple_panel/internal/tasks"
+	"github.com/devsnurul/simple_panel/internal/version"
 	"github.com/devsnurul/simple_panel/internal/webui"
 )
 
@@ -35,6 +36,7 @@ const usage = `Usage:
   simplepanel create-owner -email EMAIL -name NAME   add an owner and print a password
   simplepanel reset-password -email EMAIL            set and print a new password
   simplepanel reset-two-factor -email EMAIL          turn off two-factor sign-in
+  simplepanel version
 
 Configuration comes from SIMPLEPANEL_* environment variables.
 `
@@ -62,6 +64,9 @@ func run(ctx context.Context, args []string) error {
 		fallthrough
 	case "reset-password", "reset-two-factor":
 		flags.StringVar(&email, "email", "", "email address")
+	case "version":
+		fmt.Println(version.Version)
+		return nil
 	case "help", "-h", "--help":
 		fmt.Print(usage)
 		return nil
@@ -146,7 +151,7 @@ func serve(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, users *id
 
 	failed := make(chan error, 1)
 	go func() { failed <- server.ListenAndServe() }()
-	log.Info("listening", "address", cfg.ListenAddr)
+	log.Info("listening", "address", cfg.ListenAddr, "version", version.Version)
 
 	var err error
 	select {

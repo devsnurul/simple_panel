@@ -13,10 +13,8 @@ import (
 	"syscall"
 
 	"github.com/devsnurul/simple_panel/internal/agent"
+	"github.com/devsnurul/simple_panel/internal/version"
 )
-
-// version is set at build time.
-var version = "dev"
 
 const usage = `Usage:
   simplepanel-agent enroll -url URL -token TOKEN   connect this server to a control plane
@@ -48,7 +46,7 @@ func run(ctx context.Context, args []string) error {
 	}
 	switch command {
 	case "version":
-		fmt.Println(version)
+		fmt.Println(version.Version)
 		return nil
 	case "enroll":
 		flags := flag.NewFlagSet("enroll", flag.ContinueOnError)
@@ -79,7 +77,7 @@ func run(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	a := &agent.Agent{Dir: dir, Version: version, Log: slog.New(slog.NewJSONHandler(os.Stdout, nil)),
+	a := &agent.Agent{Dir: dir, Version: version.Version, Log: slog.New(slog.NewJSONHandler(os.Stdout, nil)),
 		System: agent.ReadSystemInfo(root), Collect: collector.Collect, Services: agent.ListServices, Disabled: disabled}
 	return a.Run(ctx)
 }

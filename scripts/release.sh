@@ -30,8 +30,10 @@ for arch in amd64 arm64; do
     mkdir "$out/$name"
     CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags "$flags" -o "$out/$name/$program" "./cmd/$program"
     cp LICENSE "$notices" "$out/$name/"
-    if [ "$program" = simplepanel-agent ]; then cp installers/agent/simplepanel-agent.service "$out/$name/"; fi
+    if [ "$program" = simplepanel-agent ]; then cp installers/agent/simplepanel-agent.service "$out/$name/"
+    else cp installers/panel/* "$out/$name/"; fi
     tar -C "$out" --owner=0 --group=0 --numeric-owner -czf "$out/$name.tar.gz" "$name"
   done
 done
-(cd "$out" && sha256sum -- *.tar.gz > SHA256SUMS && cat SHA256SUMS)
+sed "s/@VERSION@/$version/" installers/install.sh > "$out/install.sh"
+(cd "$out" && sha256sum -- *.tar.gz install.sh > SHA256SUMS && cat SHA256SUMS)

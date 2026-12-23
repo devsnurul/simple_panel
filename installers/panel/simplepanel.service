@@ -1,0 +1,38 @@
+[Unit]
+Description=Simple Panel control plane
+Documentation=https://github.com/devsnurul/simple_panel/blob/main/docs/installation/release.md
+Wants=network-online.target postgresql.service
+After=network-online.target postgresql.service
+
+[Service]
+ExecStart=/usr/local/bin/simplepanel serve
+EnvironmentFile=/etc/simplepanel/simplepanel.env
+User=simplepanel
+Group=simplepanel
+UMask=0077
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

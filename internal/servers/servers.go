@@ -21,6 +21,7 @@ import (
 	"github.com/devsnurul/simple_panel/internal/agentproto"
 	"github.com/devsnurul/simple_panel/internal/audit"
 	"github.com/devsnurul/simple_panel/internal/identity"
+	"github.com/devsnurul/simple_panel/internal/version"
 )
 
 const (
@@ -119,15 +120,21 @@ type Enrollment struct {
 	Server    Server    `json:"server"`
 	Token     string    `json:"token"`
 	ExpiresAt time.Time `json:"expires_at"`
+	Installer string    `json:"installer_url"` // empty when this build is not a release
 }
 
-// Create registers a server and issues its enrollment token.
+// Create registers a server and issues its enrollment token. An empty actor is the
+// command line on the panel's own machine.
 func (s *Service) Create(ctx context.Context, actor identity.Actor, name string) (e Enrollment, err error) {
 	name = strings.TrimSpace(name)
 	if name == "" || utf8.RuneCountInString(name) > 100 || !utf8.ValidString(name) || strings.ContainsRune(name, 0) {
 		return e, identity.ValidationError{"name": "Enter a name of up to 100 characters."}
 	}
-	e.Token, e.ExpiresAt = rand.Text(), time.Now().Add(enrollmentLifetime)
+	var actorID *int64
+	if actor.ID != 0 {
+		actorID = &actor.ID
+	}
+	e.Token, e.ExpiresAt, e.Installer = rand.Text(), time.Now().Add(enrollmentLifetime), version.InstallerURL()
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		rows, _ := tx.Query(ctx, `INSERT INTO servers (name, enrollment_token_hash, enrollment_expires_at)
 			VALUES ($1, $2, $3) RETURNING `+serverColumns, name, hash(e.Token), e.ExpiresAt)
@@ -138,7 +145,7 @@ func (s *Service) Create(ctx context.Context, actor identity.Actor, name string)
 		if err != nil {
 			return err
 		}
-		return audit.Write(ctx, tx, audit.Entry{ActorID: &actor.ID, Action: "server.create", TargetType: "server",
+		return audit.Write(ctx, tx, audit.Entry{ActorID: actorID, Action: "server.create", TargetType: "server",
 			TargetID: &e.Server.ID, IP: actor.IP, Details: map[string]any{"name": name}})
 	})
 	return e, err
@@ -147,7 +154,7 @@ func (s *Service) Create(ctx context.Context, actor identity.Actor, name string)
 // IssueToken lets a new agent take over the server. The current agent keeps
 // working until that happens.
 func (s *Service) IssueToken(ctx context.Context, actor identity.Actor, id int64) (e Enrollment, err error) {
-	e.Token, e.ExpiresAt = rand.Text(), time.Now().Add(enrollmentLifetime)
+	e.Token, e.ExpiresAt, e.Installer = rand.Text(), time.Now().Add(enrollmentLifetime), version.InstallerURL()
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		rows, _ := tx.Query(ctx, `UPDATE servers SET enrollment_token_hash = $2, enrollment_expires_at = $3
 			WHERE id = $1 RETURNING `+serverColumns, id, hash(e.Token), e.ExpiresAt)

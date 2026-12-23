@@ -36,6 +36,7 @@ const usage = `Usage:
   simplepanel create-owner -email EMAIL -name NAME   add an owner and print a password
   simplepanel reset-password -email EMAIL            set and print a new password
   simplepanel reset-two-factor -email EMAIL          turn off two-factor sign-in
+  simplepanel add-server -name NAME                  add a server and print its enrollment token
   simplepanel version
 
 Configuration comes from SIMPLEPANEL_* environment variables.
@@ -64,6 +65,8 @@ func run(ctx context.Context, args []string) error {
 		fallthrough
 	case "reset-password", "reset-two-factor":
 		flags.StringVar(&email, "email", "", "email address")
+	case "add-server":
+		flags.StringVar(&name, "name", "", "server name")
 	case "version":
 		fmt.Println(version.Version)
 		return nil
@@ -98,6 +101,12 @@ func run(ctx context.Context, args []string) error {
 
 	var password string
 	switch args[0] {
+	case "add-server":
+		var e servers.Enrollment
+		if e, err = servers.NewService(pool, slog.Default()).Create(ctx, identity.Actor{}, name); err == nil {
+			fmt.Println(e.Token)
+			return nil
+		}
 	case "create-owner":
 		password, err = users.CreateOwner(ctx, email, name)
 	case "reset-password":

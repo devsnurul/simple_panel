@@ -56,6 +56,28 @@ jobs:
           sudo install -m 755 bin/simplepanel-agent-linux-amd64 /usr/local/bin/simplepanel-agent
           systemd-analyze verify installers/agent/simplepanel-agent.service
       - name: Check that release archives can be built
-        run: ./scripts/release.sh ci
+        run: ./scripts/release.sh v0.0.0-ci
+      - run: shellcheck -S warning installers/install.sh installers/panel/simplepanel-admin installers/test/*.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: dist-release
+          retention-days: 1
       - run: npm run lint && npm test && npm audit --audit-level=high
         working-directory: web
+
+  installer:
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:22.04", "ubuntu:24.04", "ubuntu:26.04", "debian:12", "debian:13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: dist-release
+      - run: ./installers/test/run.sh ${{ matrix.image }}

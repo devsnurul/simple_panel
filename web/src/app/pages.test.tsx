@@ -162,11 +162,14 @@ test("adding a user shows field errors next to the field", async () => {
   expect(screen.getByLabelText("Email").getAttribute("aria-invalid")).toBe("true");
 });
 
-test("adding a server shows its commands and reports when it connects", async () => {
+test.each([
+  ["", /enroll -url .* -token SECRET/],
+  ["https://example.com/install.sh", /^curl -fsSL https:\/\/example\.com\/install\.sh \| sudo bash -s -- agent --url \S+ --token SECRET$/],
+])("adding a server shows its commands and reports when it connects (installer %j)", async (installer_url, commands) => {
   const server = { id: 7, name: "web-1", status: "pending", system: null, agent_version: "", capabilities: [], metrics: null, last_seen_at: null, created_at: "2026-01-01T00:00:00Z" };
   fetchMock.mockImplementation(async (url, init) => {
     if (url.endsWith("/auth/me")) return respond(200, { data: account("owner", ["servers.read", "servers.manage"]) });
-    if (init?.method === "POST") return respond(201, { data: { server, token: "SECRET", expires_at: "2026-01-01T00:15:00Z" } });
+    if (init?.method === "POST") return respond(201, { data: { server, token: "SECRET", expires_at: "2026-01-01T00:15:00Z", installer_url } });
     if (url.endsWith("/servers/7")) return respond(200, { data: { ...server, status: "healthy" } });
     return respond(200, { data: [] });
   });
@@ -174,7 +177,7 @@ test("adding a server shows its commands and reports when it connects", async ()
   await userEvent.click(await screen.findByRole("button", { name: "Add server" }));
   await userEvent.type(screen.getByLabelText("Name"), "web-1");
   await userEvent.click(screen.getByRole("button", { name: "Continue" }));
-  expect(await screen.findByText(/enroll -url .* -token SECRET/)).toBeTruthy();
+  expect(await screen.findByText(commands)).toBeTruthy();
   expect(await screen.findByText("The server is connected.")).toBeTruthy();
 });
 

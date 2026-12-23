@@ -55,7 +55,7 @@ export type Server = {
   last_seen_at: string | null;
   created_at: string;
 };
-export type Enrollment = { server: Server; token: string; expires_at: string };
+export type Enrollment = { server: Server; token: string; expires_at: string; installer_url: string };
 export type MetricPoint = { time: string; cpu: number; memory: number; disk: number };
 export type SystemService = { name: string; description: string; active: string; sub: string };
 

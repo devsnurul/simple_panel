@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs a simplepanel command, such as reset-password, with the installed configuration.
+exec systemd-run --quiet --pipe --wait --collect --uid=simplepanel --gid=simplepanel \
+  --property=EnvironmentFile=/etc/simplepanel/simplepanel.env /usr/local/bin/simplepanel "$@"

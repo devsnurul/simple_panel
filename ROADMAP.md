@@ -13,16 +13,14 @@ order, and each must be usable before the next one starts.
 
 ## Next tasks, in order
 
-1. Installer for the control plane and agent, tested on clean
-   Ubuntu LTS and Debian machines.
-2. Restricted root executor for the agent. Operations that change a server must require
+1. Restricted root executor for the agent. Operations that change a server must require
    two-factor sign-in.
-3. Encrypted storage for environment variables and registry logins, on top of the existing
+2. Encrypted storage for environment variables and registry logins, on top of the existing
    encryption.
-4. Docker provider: detect, list, inspect, logs, start, stop, restart.
-5. Deployment from an image, then a Dockerfile, Git and Compose.
-6. Reverse proxy provider, domains and certificates.
-7. Runtime profiles, starting with Node.js.
+3. Docker provider: detect, list, inspect, logs, start, stop, restart.
+4. Deployment from an image, then a Dockerfile, Git and Compose.
+5. Reverse proxy provider, domains and certificates.
+6. Runtime profiles, starting with Node.js.
 
 ## AI and MCP
 

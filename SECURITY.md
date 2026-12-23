@@ -1,6 +1,6 @@
 # Security policy
 
-Simple Panel is pre-alpha and has no supported release. Do not expose it to the
+Simple Panel is an early release. Only the newest version gets fixes. Avoid exposing it to the
 internet.
 
 Report vulnerabilities privately through

@@ -5,6 +5,28 @@ Follows [Keep a Changelog](https://keepachangelog.com). Versions follow
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-23
+
+First full release, with a one-command installer:
+
+```bash
+curl -fsSL https://github.com/devsnurul/simple_panel/releases/latest/download/install.sh | sudo bash
+```
+
+It shows the health of your servers, also to AI assistants. It cannot deploy applications or
+change a server yet.
+
+**Not tested yet:** a real VPS, a public domain with a real certificate, arm64, an active `ufw`
+firewall, and commercial AI applications. The installer is tested in containers with Ubuntu 24.04
+and 26.04 and Debian 13. Try it on a server you can afford to lose first.
+
+### Added
+
+- Installer for the panel on Ubuntu 24.04 and Debian 13 or newer: install, upgrade with backup and
+  automatic return to the previous version, HTTPS through Caddy, diagnosis and removal.
+- **Add server** shows one command that installs and connects the agent.
+- `add-server` command, and `simplepanel-admin` to run commands with the installed configuration.
+
 ## 0.1.0-alpha.1 - 2026-12-23
 
 First release, for evaluation only. It shows the health of your servers. It cannot change a

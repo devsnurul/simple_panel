@@ -1905,7 +1905,8 @@
         "required": [
           "server",
           "token",
-          "expires_at"
+          "expires_at",
+          "installer_url"
         ],
         "properties": {
           "server": {
@@ -1918,6 +1919,10 @@
           "expires_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "installer_url": {
+            "type": "string",
+            "description": "Script that installs the agent of this release; empty for a development build"
           }
         }
       },

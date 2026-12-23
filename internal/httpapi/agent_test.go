@@ -15,6 +15,7 @@ import (
 
 	"github.com/devsnurul/simple_panel/internal/agent"
 	"github.com/devsnurul/simple_panel/internal/agentproto"
+	"github.com/devsnurul/simple_panel/internal/identity"
 	"github.com/devsnurul/simple_panel/internal/servers"
 	"github.com/devsnurul/simple_panel/internal/tasks"
 )
@@ -226,6 +227,23 @@ func TestReplacingAndRemovingAnAgent(t *testing.T) {
 	_, err := servers.Call(context.Background(), s.Fleet, f.id, agentproto.ListServices, agentproto.Empty{})
 	if !errors.Is(err, servers.ErrNotFound) {
 		t.Errorf("call after removal: %v", err)
+	}
+}
+
+// The installer adds the panel's own server from the command line, where nobody is signed in.
+func TestServerAddedWithoutAnActor(t *testing.T) {
+	s, _, url := fleet(t)
+	ctx := context.Background()
+	e, err := s.Fleet.Create(ctx, identity.Actor{}, "panel")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := agent.Enroll(ctx, t.TempDir(), url, e.Token); err != nil {
+		t.Error(err)
+	}
+	var n int
+	if err := s.Pool.QueryRow(ctx, `SELECT count(*) FROM audit_logs WHERE action = 'server.create' AND actor_id IS NULL`).Scan(&n); err != nil || n != 1 {
+		t.Errorf("%d audit entries, %v", n, err)
 	}
 }
 

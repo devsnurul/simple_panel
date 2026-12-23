@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simple Panel</title>
+<meta name="description" content="A free, open-source panel you install on your own VPS. See the health of all your servers in one place, and let your AI assistant check them for you.">
+<meta property="og:title" content="Simple Panel: all your servers in one simple panel">
+<meta property="og:description" content="Free and open source. Installs on your own VPS with one command.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M7 11h18M7 21h18' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light;--deep:#05332e;--teal:#0f766e;--mint:#8ff0dd;--pale:#e3f5f1;--ink:#10231f;--soft:#48605b;--line:#c9dcd8}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0;padding:0}
+h1{font-size:clamp(36px,5vw,60px);line-height:1.04;letter-spacing:-.03em;text-wrap:balance}
+h2{font-size:clamp(30px,3.8vw,46px);line-height:1.08;letter-spacing:-.025em;text-wrap:balance}
+h3{font-size:19px;line-height:1.3}
+img{display:block;width:100%;height:auto}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+.light :focus-visible{outline-color:var(--teal)}
+.band{padding:clamp(56px,8vw,112px) max(5vw,20px)}
+.in{max-width:1200px;margin:auto}
+.dark{background:var(--deep);color:#fff}
+.lead{font-size:clamp(18px,1.7vw,21px);max-width:58ch;margin-top:18px}
+.light .lead{color:var(--soft)}.dark .lead{color:#cfe8e2}
+.skip{position:absolute;left:-999px}.skip:focus{left:16px;top:16px;background:#fff;color:var(--ink);padding:10px;z-index:2}
+
+header{background:var(--deep);color:#fff;padding:14px max(5vw,20px)}
+header .in{display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px}
+header b{font-size:20px;letter-spacing:-.02em;margin-right:auto}
+header a{text-decoration:none;padding:10px 0}header a:hover{text-decoration:underline}
+
+.hero{overflow:clip;padding-block:clamp(36px,5vw,72px) clamp(56px,7vw,96px)}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(32px,5vw,72px);align-items:center}
+.shot{border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 30px 70px #0006}
+.hero .shot{width:calc(100% + max(5vw,20px) + 90px)}
+.cmd{display:flex;align-items:stretch;margin-top:30px;background:#fff;color:var(--ink);border-radius:10px;overflow:hidden}
+.light .cmd{border:1px solid var(--line)}
+.cmd code{flex:1;padding:15px 18px;font:15px/1.5 ui-monospace,Consolas,Menlo,monospace;overflow-wrap:anywhere}
+.cmd button{flex:none;min-width:84px;border:0;background:var(--mint);color:var(--deep);font:700 16px "Schibsted Grotesk",system-ui,sans-serif;cursor:pointer}
+.cmd button:hover{background:#b6f7ea}
+.cmd button:focus-visible{outline-offset:-5px;outline-color:var(--deep)}
+.note{font-size:15px;margin-top:14px}.dark .note{color:#b9d8d1}.light .note{color:var(--soft)}
+
+.list{margin-top:44px;border:1px solid var(--line);box-shadow:0 20px 50px #05332e1f;aspect-ratio:1770/530}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;margin-top:44px}
+.cols p,.facts dd{color:var(--soft);margin-top:6px}
+
+.pale{background:var(--pale)}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;margin-top:40px;counter-reset:s}
+.steps li{counter-increment:s;border-top:3px solid var(--teal);padding-top:18px}
+.steps h3::before{content:counter(s) ". "}
+.steps p{color:var(--soft);margin-top:6px}
+
+.ai .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(36px,6vw,88px);align-items:center}
+.ai ul{list-style:none;margin-top:26px;display:grid;gap:12px}
+.ai li{padding-left:26px;position:relative}
+.ai li::before{content:"";position:absolute;left:0;top:.45em;width:12px;height:7px;border:solid var(--mint);border-width:0 0 3px 3px;transform:rotate(-45deg)}
+.chat{display:grid;gap:14px}
+.chat p{padding:16px 20px;border-radius:18px;max-width:88%}
+.chat .me{background:var(--mint);color:var(--deep);justify-self:end;border-bottom-right-radius:4px;font-weight:500}
+.chat .it{background:#fff;color:var(--ink);border-bottom-left-radius:4px}
+.chat .tool{padding:0 4px;color:#b9d8d1;font-size:15px}
+.chat figcaption{color:#b9d8d1;font-size:14px}
+
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 56px;margin-top:42px}
+.facts div{border-top:1px solid var(--line);padding-top:16px}
+.facts dt{font-weight:700;font-size:19px}
+
+.now{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:40px}
+.now div{background:#fff;border-radius:14px;padding:28px 30px}
+.now div:first-child{background:var(--teal);color:#fff}
+.now ul{padding-left:20px;margin-top:12px;display:grid;gap:7px}
+
+.end .cmd{max-width:860px}
+footer{background:var(--deep);color:#cfe8e2;padding:26px max(5vw,20px) 40px}
+footer .in{display:flex;flex-wrap:wrap;gap:4px 28px;border-top:1px solid #ffffff2e;padding-top:18px}
+footer p{margin-right:auto;padding:10px 0}footer a{padding:10px 0}
+
+@media(max-width:880px){
+  .hero .in,.ai .in{grid-template-columns:minmax(0,1fr)}
+  .hero .shot{width:calc(100% + max(5vw,20px) + 40px)}
+}
+@media(max-width:680px){
+  .cols,.steps,.facts,.now{grid-template-columns:minmax(0,1fr);gap:26px}
+  header a:not(:last-child){display:none}
+  .cmd{flex-direction:column}.cmd button{min-height:48px}
+  .hero .shot{aspect-ratio:1/1}.hero .shot img{width:230%;max-width:none;margin-left:-46%}
+  .list{aspect-ratio:1100/500}.list img{width:160%;max-width:none;margin-left:-32%}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav class="in" aria-label="Main">
+  <b>Simple Panel</b>
+  <a href="#install">Install</a>
+  <a href="#ai">AI</a>
+  <a href="#security">Security</a>
+  <a href="#status">Status</a>
+  <a href="https://github.com/devsnurul/simple_panel">GitHub</a>
+</nav></header>
+
+<main id="main">
+<section class="band dark hero"><div class="in">
+  <div>
+    <h1>All your servers in one simple panel</h1>
+    <p class="lead">Install Simple Panel on your own VPS and see the health of every server you run. It is free and open source.</p>
+    <div class="cmd"><code id="c1">curl -fsSL https://github.com/devsnurul/simple_panel/releases/latest/download/install.sh | sudo bash</code><button type="button" data-copy="c1">Copy</button></div>
+    <p class="note">For Ubuntu 24.04 or Debian 13 and newer. Early release: it monitors servers today, and deploying apps comes next.</p>
+  </div>
+  <div class="shot"><img src="server.png" width="1770" height="1140" alt="A server's page in Simple Panel: status healthy, CPU 23%, memory 61%, disk 39%, charts for the last hour and a list of running services."></div>
+</div></section>
+
+<section class="band light"><div class="in">
+  <h2>Spot the server that needs you</h2>
+  <p class="lead">One list shows every machine and how it is doing. Here, backup-1 is running out of disk space.</p>
+  <div class="shot list"><img src="servers.png" width="1770" height="1140" loading="lazy" alt="The server list: web-1, web-2 and db-1 are healthy, and backup-1 is running low with its disk 93% full."></div>
+  <p class="note">Real screens of Simple Panel, showing simulated servers.</p>
+  <div class="cols">
+    <div><h3>Live readings</h3><p>CPU, memory, disk, network and uptime for each server.</p></div>
+    <div><h3>Seven days of history</h3><p>See whether a problem is new or has been building up all week.</p></div>
+    <div><h3>Services</h3><p>See which system services are running and which have failed.</p></div>
+  </div>
+</div></section>
+
+<section class="band light pale" id="install"><div class="in">
+  <h2>From empty VPS to working panel with one command</h2>
+  <ol class="steps">
+    <li><h3>Run the installer</h3><p>It sets up the panel and its database, and gives you a password. With your own domain, it sets up HTTPS too.</p></li>
+    <li><h3>Sign in</h3><p>Your first server is already in the list. Turn on two-factor sign-in under Settings.</p></li>
+    <li><h3>Add your other servers</h3><p>Choose Add server and paste the command it shows you. The panel needs a domain for this step.</p></li>
+  </ol>
+  <p class="note" style="margin-top:36px">Upgrades back up your data first. If the new version does not start, the installer puts the old one back. <a href="https://github.com/devsnurul/simple_panel/blob/main/docs/installation/release.md">Read the installation guide</a></p>
+</div></section>
+
+<section class="band dark ai" id="ai"><div class="in">
+  <div>
+    <h2>Ask your AI assistant how your servers are</h2>
+    <p class="lead">Simple Panel has a built-in MCP server, the open standard for connecting AI apps to tools.</p>
+    <ul>
+      <li>It can look, but it cannot change anything.</li>
+      <li>You choose which servers it may see.</li>
+      <li>You can check everything it did, and disconnect it at any time.</li>
+      <li>It is off until you turn it on.</li>
+    </ul>
+    <p class="note">What the assistant reads goes to its AI provider. <a href="https://github.com/devsnurul/simple_panel/blob/main/docs/mcp/README.md">How to connect one</a></p>
+  </div>
+  <figure class="chat">
+    <p class="me">Do any of my servers need attention?</p>
+    <p class="tool">Uses “Get an overview” in Simple Panel</p>
+    <p class="it">Yes, one of four. The disk on backup-1 is 93% full. The other three are healthy.</p>
+    <p class="me">What about web-1 this past hour?</p>
+    <p class="tool">Uses “Get metric history” in Simple Panel</p>
+    <p class="it">Nothing unusual. CPU stayed below 40% and memory held steady at just over 60%.</p>
+    <figcaption>Example conversation.</figcaption>
+  </figure>
+</div></section>
+
+<section class="band light" id="security"><div class="in">
+  <h2>Careful with the keys to your servers</h2>
+  <dl class="facts">
+    <div><dt>No open ports for the agent</dt><dd>A small agent on each server connects out to your panel. Nothing connects in.</dd></div>
+    <div><dt>No remote command line</dt><dd>The agent accepts a short, fixed list of checked operations. It has no way to run arbitrary commands.</dd></div>
+    <div><dt>Two-factor sign-in and roles</dt><dd>Use any authenticator app, and give each person one of five roles.</dd></div>
+    <div><dt>A record of changes</dt><dd>The audit log shows who changed what in the panel, and when.</dd></div>
+    <div><dt>Your server, your data</dt><dd>The panel and its database run on your own VPS. Without a domain, only that server can reach the panel.</dd></div>
+    <div><dt>Open source</dt><dd>Read every line, including the <a href="https://github.com/devsnurul/simple_panel/blob/main/docs/security/threat-model.md">threat model</a>, under the Apache 2.0 license.</dd></div>
+  </dl>
+</div></section>
+
+<section class="band light pale" id="status"><div class="in">
+  <h2>What works now, and what comes next</h2>
+  <p class="lead">Simple Panel is young. It is tested on clean Ubuntu and Debian systems in containers, but not yet on a real VPS, so try it first on a server you can afford to lose.</p>
+  <div class="now">
+    <div><h3>Works in version 0.1</h3><ul>
+      <li>Monitoring for several servers</li>
+      <li>One-command install, upgrade and removal</li>
+      <li>Accounts, roles, two-factor sign-in and audit log</li>
+      <li>Read-only access for AI assistants</li>
+    </ul></div>
+    <div><h3>Planned, in this order</h3><ul>
+      <li>Docker management</li>
+      <li>App deployment from images, Git and Compose</li>
+      <li>Domains and automatic HTTPS for your apps</li>
+      <li>Databases, backups and ready-made templates</li>
+    </ul></div>
+  </div>
+  <p class="note" style="margin-top:26px"><a href="https://github.com/devsnurul/simple_panel/blob/main/ROADMAP.md">See the full roadmap</a></p>
+</div></section>
+
+<section class="band dark end"><div class="in">
+  <h2>Try it on a spare VPS</h2>
+  <p class="lead">You need 512 MB of memory and 1.5 GB of free disk space.</p>
+  <div class="cmd"><code id="c2">curl -fsSL https://github.com/devsnurul/simple_panel/releases/latest/download/install.sh | sudo bash</code><button type="button" data-copy="c2">Copy</button></div>
+  <p class="note">Found a problem or missing something? <a href="https://github.com/devsnurul/simple_panel/issues">Tell us on GitHub</a></p>
+</div></section>
+</main>
+
+<footer><div class="in">
+  <p>Simple Panel, Apache 2.0 license</p>
+  <a href="https://github.com/devsnurul/simple_panel">Source code</a>
+  <a href="https://github.com/devsnurul/simple_panel/releases">Releases</a>
+  <a href="https://github.com/devsnurul/simple_panel/security/policy">Report a vulnerability</a>
+</div></footer>
+<script>
+for (const button of document.querySelectorAll("[data-copy]")) {
+  button.addEventListener("click", async () => {
+    const code = document.getElementById(button.dataset.copy);
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      button.textContent = "Copied";
+    } catch {
+      // The clipboard can be blocked, so leave the command selected.
+      getSelection().selectAllChildren(code);
+      button.textContent = "Selected";
+    }
+    setTimeout(() => { button.textContent = "Copy"; }, 2000);
+  });
+}
+</script>
+</body>
+</html>

@@ -4,11 +4,11 @@ An open-source control panel that makes running a Linux VPS simple: deploy
 applications, manage servers, databases, domains and backups from one web UI.
 
 > **Status: pre-alpha.** Simple Panel can show the health of your servers. It cannot
-> deploy applications or change a server yet, and there is no installer. Do not expose it to the
-> internet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exactly what works.
+> deploy applications or change a server yet. It is for evaluation, not for production. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exactly what works.
 
 ## What works today
 
+- Install and upgrade with one command on Ubuntu and Debian.
 - Connect several servers to one panel through a lightweight agent.
 - See CPU, memory, disk, network, uptime and system services for each server.
 - Connect an AI assistant through [MCP](docs/mcp/README.md) and ask about your servers. It is read-only.
@@ -35,7 +35,7 @@ reasoning.
   [agent](docs/architecture/agent.md)
 - [Threat model](docs/security/threat-model.md) and
   [reporting a vulnerability](SECURITY.md)
-- [Installing a release](docs/installation/release.md)
+- [Installing, upgrading and removing](docs/installation/release.md)
 - [Running from source](docs/installation/from-source.md),
   [installing the agent](docs/installation/agent.md) and
   [configuration](docs/configuration/README.md)

@@ -31,8 +31,8 @@ database stores only its SHA-256 hash.
 ## 5. The first owner is created on the command line
 
 A web setup page on a fresh server can be claimed by whoever finds it first.
-`simplepanel create-owner` requires access to the machine. The installer will
-call it.
+`simplepanel create-owner` requires access to the machine. The installer
+calls it.
 
 ## 6. Roles are fixed and defined in code
 
@@ -154,5 +154,16 @@ phishing. *Dependency:* `qrcode.react`, which has none of its own.
 
 AES-256-GCM with a random nonce from the standard library, bound to the record a value
 belongs to. The key lives outside the database, so a leaked dump is not enough. It is optional until a
-feature needs it, so an existing installation still starts. The installer will generate it.
+feature needs it, so an existing installation still starts. The installer generates it.
 *Revisit* when keys must be rotated: there is one key and no key identifier yet.
+
+## 23. The installer is one script, pinned to its release
+
+Each release publishes its own `install.sh`, which installs exactly that version and checks the
+checksums, so there is no moving "latest" and no domain to keep. The panel runs directly on
+the host: it is one program, and running it in Docker would need a way back to the host anyway.
+PostgreSQL and Caddy come from the distribution, which keeps their security updates in the
+system's normal ones. That limits the panel to systems with PostgreSQL 16, Ubuntu 24.04 and
+Debian 13 onwards, rather than adding a third-party package source. The database is reached
+over a local socket as the system user, so there is no password to store. A panel is private
+until its owner gives a domain. *Revisit* Caddy's place when the reverse proxy provider arrives.

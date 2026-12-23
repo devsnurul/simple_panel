@@ -18,6 +18,7 @@ Whoever controls Simple Panel controls every server it manages. Items marked
 
 | Threat | Control |
 |---|---|
+| Changed or damaged download during installation | HTTPS only, checksums from the same release checked before anything is replaced, build attestations for manual checks. A compromised GitHub account is not covered. |
 | Fresh install claimed by a stranger | First owner needs shell access; there is no web setup |
 | Password guessing | Argon2id, limits per address and per address and account, same response and similar work for unknown accounts |
 | Stolen password | Optional two-factor codes; each works once; ten wrong ones per account in 15 minutes, counted in the database |

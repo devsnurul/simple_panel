@@ -5,6 +5,13 @@ Follows [Keep a Changelog](https://keepachangelog.com). Versions follow
 
 ## Unreleased
 
+### Added
+
+- Installer for the panel on Ubuntu 24.04 and Debian 13 or newer: install, upgrade with backup and
+  automatic return to the previous version, HTTPS through Caddy, diagnosis and removal.
+- **Add server** shows one command that installs and connects the agent.
+- `add-server` command, and `simplepanel-admin` to run commands with the installed configuration.
+
 ## 0.1.0-alpha.1 - 2026-12-23
 
 First release, for evaluation only. It shows the health of your servers. It cannot change a

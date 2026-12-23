@@ -21,8 +21,8 @@ phases are in the [roadmap](../../ROADMAP.md#ai-and-mcp).
 4. The application opens the panel in your browser. Sign in, choose which servers it may
    see and connect it.
 
-An assistant that runs in the cloud must be able to reach the panel over the internet. Multi-factor
-authentication does not exist yet, so consider that before exposing the panel.
+An assistant that runs in the cloud must be able to reach the panel over the internet. Set up
+two-factor sign-in for every account before exposing it.
 
 ## What a client may do
 

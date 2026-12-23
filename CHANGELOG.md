@@ -8,6 +8,10 @@ Follows [Keep a Changelog](https://keepachangelog.com). There is no release yet.
 
 - Control plane binary with embedded web interface and automatic database migrations.
 - Sign-in, password change, and `create-owner` and `reset-password` commands.
+- Two-factor sign-in with authenticator apps and recovery codes, and a
+  `reset-two-factor` command.
+- List of your sessions, with remote sign-out.
+- `SIMPLEPANEL_SECRET_KEY` setting.
 - User management with five fixed roles.
 - Audit log with configurable retention.
 - Durable background tasks with retries, cancellation, progress and output.

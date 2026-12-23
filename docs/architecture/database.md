@@ -10,15 +10,16 @@ truth; this page explains intent.
 - Times are `timestamptz`. States are `text` with a `CHECK` constraint, which is
   easier to migrate than an enum type.
 - Secrets are never stored in plain text. Tokens are hashed; credentials that must
-  be recovered will be encrypted (see the [threat model](../security/threat-model.md)).
+  be recovered are encrypted (see the [threat model](../security/threat-model.md)).
 - Migrations are forward only. Recovery from a bad migration is restore from backup.
 
 ## Tables
 
 | Table | Purpose | Notes |
 |---|---|---|
-| `users` | Accounts | Unique on `lower(email)`. Deactivated, never deleted, so audit entries keep their subject. |
-| `sessions` | Logins | Keyed by token hash. Deleted on logout, deactivation, password change and expiry. |
+| `users` | Accounts | Unique on `lower(email)`. Deactivated, never deleted, so audit entries keep their subject. Holds the encrypted two-factor secret, the last code used and the number of wrong ones. |
+| `recovery_codes` | Replace a lost authenticator | Hashed. Deleted when used. |
+| `sessions` | Logins | Keyed by token hash, with the address and browser that signed in. Deleted on logout, deactivation, password change and expiry. |
 | `audit_logs` | Who did what | No update path in code. Pruned after the retention period. |
 | `tasks` | Queue and history | Partial index on claimable rows. Unique idempotency key. |
 | `task_logs` | Task output | Cascades with the task. |

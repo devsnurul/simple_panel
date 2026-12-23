@@ -13,16 +13,16 @@ order, and each must be usable before the next one starts.
 
 ## Next tasks, in order
 
-1. Multi-factor authentication and a session list. **Required before any operation
-   that changes a managed server.**
-2. Installer and signed releases for the control plane and agent, tested on clean
+1. Installer and signed releases for the control plane and agent, tested on clean
    Ubuntu LTS and Debian machines.
-3. Restricted root executor for the agent.
-4. Encrypted secret storage, needed for environment variables and registry logins.
-5. Docker provider: detect, list, inspect, logs, start, stop, restart.
-6. Deployment from an image, then a Dockerfile, Git and Compose.
-7. Reverse proxy provider, domains and certificates.
-8. Runtime profiles, starting with Node.js.
+2. Restricted root executor for the agent. Operations that change a server must require
+   two-factor sign-in.
+3. Encrypted storage for environment variables and registry logins, on top of the existing
+   encryption.
+4. Docker provider: detect, list, inspect, logs, start, stop, restart.
+5. Deployment from an image, then a Dockerfile, Git and Compose.
+6. Reverse proxy provider, domains and certificates.
+7. Runtime profiles, starting with Node.js.
 
 ## AI and MCP
 
@@ -32,7 +32,7 @@ uses, never before.
 | Phase | Contents | Depends on |
 |---|---|---|
 | 1 | Remote server, OAuth, tool registry, server and monitoring tools, dashboard | Done, except application inspection, which needs applications |
-| 2 | Docker, deployment, log, database, domain and certificate tools; more detailed permissions | MVP 2 and 3, multi-factor authentication, basic approvals |
+| 2 | Docker, deployment, log, database, domain and certificate tools; more detailed permissions | MVP 2 and 3, basic approvals |
 | 3 | Configurable approval policies, local STDIO server, prompts, Kubernetes and backup tools, more audit tools | Phase 2, MVP 3 and 4 |
 | 4 | Workflows, resources, third-party integrations, wider client support | Phase 3 |
 

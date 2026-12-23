@@ -12,7 +12,7 @@ applications, manage servers, databases, domains and backups from one web UI.
 - Connect several servers to one panel through a lightweight agent.
 - See CPU, memory, disk, network, uptime and system services for each server.
 - Connect an AI assistant through [MCP](docs/mcp/README.md) and ask about your servers. It is read-only.
-- Accounts with roles, an audit log and background tasks.
+- Accounts with two-factor sign-in and roles, an audit log and background tasks.
 
 ## What is planned
 

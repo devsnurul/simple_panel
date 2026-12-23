@@ -33,9 +33,10 @@ cmd/simplepanel/       control plane entry point and CLI commands
 cmd/simplepanel-agent/ agent entry point
 internal/config/     environment configuration
 internal/database/   connection pool and embedded SQL migrations
-internal/identity/   accounts, passwords, sessions, roles and permissions
+internal/identity/   accounts, passwords, two-factor sign-in, sessions, roles and permissions
 internal/audit/      append-only audit trail
 internal/agentproto/ messages and operations shared by control plane and agent
+internal/secret/     encryption of stored secrets
 internal/servers/    managed servers, enrollment, metrics, agent connections
 internal/agent/      agent: key storage, connection, metrics, operations
 internal/mcpgateway/ MCP tools for AI applications, their OAuth server and activity log

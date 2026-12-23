@@ -141,3 +141,18 @@ An assistant reads text that others control, such as service names, and can be m
 limits are enforced by the server and never by instructions to the model. Tools that
 change something need multi-factor authentication for people and an approval step outside
 the client first. AI access is off until an owner or administrator turns it on.
+
+## 21. Two-factor sign-in uses authenticator app codes
+
+They work offline, need no email or SMS service and take about 30 lines of standard library
+code. Wrong codes are counted per account in the database, because an attacker who has
+the password can change address. Turning it on is a personal choice for now. **Operations
+that change a managed server must require it.** *Revisit:* passkeys, which also resist
+phishing. *Dependency:* `qrcode.react`, which has none of its own.
+
+## 22. Stored secrets are encrypted with a key from the environment
+
+AES-256-GCM with a random nonce from the standard library, bound to the record a value
+belongs to. The key lives outside the database, so a leaked dump is not enough. It is optional until a
+feature needs it, so an existing installation still starts. The installer will generate it.
+*Revisit* when keys must be rotated: there is one key and no key identifier yet.

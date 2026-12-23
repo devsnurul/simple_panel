@@ -20,8 +20,11 @@ Whoever controls Simple Panel controls every server it manages. Items marked
 |---|---|
 | Fresh install claimed by a stranger | First owner needs shell access; there is no web setup |
 | Password guessing | Argon2id, limits per address and per address and account, same response and similar work for unknown accounts |
+| Stolen password | Optional two-factor codes; each works once; ten wrong ones per account in 15 minutes, counted in the database |
+| Two-factor bypass from an open session | Setting up needs the password, turning off needs the password and a code |
+| Losing the second factor | Ten single-use recovery codes, hashed; reset by a higher role or from the command line, audited |
 | Memory exhaustion through login | Bounded concurrent password hashing, body size limits |
-| Session theft | `HttpOnly`, `Secure`, `SameSite=Strict` cookie; hashed at rest; idle and absolute expiry |
+| Session theft | `HttpOnly`, `Secure`, `SameSite=Strict` cookie; hashed at rest; idle and absolute expiry; users can see and end their sessions |
 | Cross-site request forgery | `SameSite=Strict` plus an origin check on every unsafe method |
 | Cross-site scripting | React escaping; content security policy with script hashes; no inline handlers |
 | SQL injection | Parameterized queries only |
@@ -44,7 +47,7 @@ Whoever controls Simple Panel controls every server it manages. Items marked
 | Request forgery through client metadata addresses | HTTPS to public addresses only, checked on the resolved address; no redirects; size and time limits |
 | Request forgery through webhooks and Git URLs *(planned)* | Resolve, reject private ranges, pin the resolved address |
 | Path traversal *(planned)* | Go `os.Root` for all managed directories |
-| Stored credential theft *(planned)* | AES-256-GCM with a key kept outside the database |
+| Stored credential theft | AES-256-GCM with a key kept outside the database, bound to the record |
 | Malicious build *(planned)* | Isolated container, resource limits, no access to panel networks |
 | Tampered agent update *(planned)* | Signed releases checked before install |
 
@@ -54,8 +57,10 @@ Whoever controls Simple Panel controls every server it manages. Items marked
   this when connecting it.
 - Anyone who reaches the panel can register an AI client. That grants nothing, is rate
   limited, and unused ones are deleted.
-- No multi-factor authentication. **Required before any operation that changes a
-  managed server.**
+- Two-factor sign-in is optional. **Operations that change a managed server must
+  require it.** Codes can still be phished by a fake sign-in page.
+- Someone who knows a password can block that account's authenticator codes for 15 minutes
+  at a time. Recovery codes still work.
 - An enrollment token appears in the process list while the enroll command runs. It is
   used up by that command.
 - TLS may end at a proxy in front of the control plane, which must then be trusted.

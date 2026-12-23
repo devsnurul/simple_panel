@@ -1,19 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { DataTable, PageHeader, Panel, TaskStatus } from "@/components/ui";
-import { formatTime, refreshWhileActive, useList, type Task } from "@/lib/api";
+import { DataTable, PageHeader, Panel, ServerStatus, TaskStatus } from "@/components/ui";
+import { formatTime, heartbeat, refreshWhileActive, useList, type Server, type Task } from "@/lib/api";
+
+const urgency = { warning: 0, offline: 1, pending: 2, healthy: 3 };
 
 export default function OverviewPage() {
+  const servers = useList<Server>("/servers", () => heartbeat);
   const tasks = useList<Task>("/tasks", refreshWhileActive);
+  const attention = servers.items?.filter((s) => s.status === "offline" || s.status === "warning").length;
   return (
     <>
-      <PageHeader title="Overview" description="What is happening on this panel." />
+      <PageHeader
+        title="Overview"
+        description={!servers.items?.length ? "What is happening on your servers."
+          : attention ? `${attention} ${attention === 1 ? "server needs" : "servers need"} attention.` : "No server needs attention."}
+      />
       <div className="space-y-6">
         <Panel title="Servers">
-          <p className="p-8 text-center text-sm text-muted">
-            Server management is not available in this version. It arrives with the server agent.
-          </p>
+          <DataTable
+            list={{ ...servers, items: servers.items?.toSorted((a, b) => urgency[a.status] - urgency[b.status]).slice(0, 5), hasNextPage: false }}
+            empty="No servers yet."
+            columns={[
+              { header: "Name", cell: (s) => <Link href={`/servers/detail?id=${s.id}`} className="font-medium text-accent underline">{s.name}</Link> },
+              { header: "Status", cell: (s) => <ServerStatus server={s} /> },
+              { header: "Last seen", cell: (s) => (s.last_seen_at ? formatTime(s.last_seen_at) : "Never") },
+            ]}
+          />
+          <p className="border-t border-line px-4 py-3 text-sm"><Link href="/servers" className="text-accent underline">{servers.items?.length === 0 ? "Add a server" : "View all servers"}</Link></p>
         </Panel>
         <Panel title="Recent tasks">
           <DataTable

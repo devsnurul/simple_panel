@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from "react";
-import { ApiError, type Task } from "@/lib/api";
+import { ApiError, type Server, type Task } from "@/lib/api";
 
 const buttonStyles = {
   primary: "bg-accent text-accent-ink hover:opacity-90",
@@ -151,6 +151,18 @@ const statusColor: Record<Task["status"], string> = {
 export function TaskStatus({ task }: { task: Task }) {
   const label = task.status === "running" ? (task.cancel_requested ? "canceling" : `running, ${task.progress}%`) : task.status;
   return <Status color={statusColor[task.status]}>{label}</Status>;
+}
+
+const serverLabel: Record<Server["status"], [string, string]> = {
+  pending: ["text-muted", "not connected yet"],
+  offline: ["text-bad", "offline"],
+  warning: ["text-warn", "running low"],
+  healthy: ["text-good", "healthy"],
+};
+
+export function ServerStatus({ server }: { server: Server }) {
+  const [color, label] = serverLabel[server.status];
+  return <Status color={color}>{label}</Status>;
 }
 
 export function Status({ color, children }: { color: string; children: ReactNode }) {

@@ -2,7 +2,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 export const roles = ["owner", "admin", "developer", "operator", "viewer"] as const;
 export type Role = (typeof roles)[number];
-export type Permission = "users.read" | "users.manage" | "audit.read" | "tasks.read" | "tasks.manage";
+export type Permission = "users.read" | "users.manage" | "audit.read" | "tasks.read" | "tasks.manage" | "servers.read" | "servers.manage";
 
 export type User = {
   id: number;
@@ -24,10 +24,36 @@ export type Task = {
   max_attempts: number;
   cancel_requested: boolean;
   created_by: number | null;
+  server_id: number | null;
   created_at: string;
   finished_at: string | null;
 };
 export type TaskDetail = Task & { logs: { id: number; created_at: string; message: string }[] };
+
+export type Server = {
+  id: number;
+  name: string;
+  status: "pending" | "offline" | "warning" | "healthy";
+  system: { hostname: string; os: string; kernel: string; arch: string; cpus: number } | null;
+  agent_version: string;
+  capabilities: string[];
+  metrics: {
+    cpu_percent: number;
+    load1: number;
+    memory_total: number;
+    memory_used: number;
+    disk_total: number;
+    disk_used: number;
+    network_rx: number;
+    network_tx: number;
+    uptime_seconds: number;
+  } | null;
+  last_seen_at: string | null;
+  created_at: string;
+};
+export type Enrollment = { server: Server; token: string; expires_at: string };
+export type MetricPoint = { time: string; cpu: number; memory: number; disk: number };
+export type SystemService = { name: string; description: string; active: string; sub: string };
 
 export type AuditEntry = {
   id: number;
@@ -76,7 +102,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 export const api = {
   get: async <T>(path: string) => (await request<{ data: T }>("GET", path)).data,
-  send: async <T = void>(method: "POST" | "PATCH", path: string, body?: unknown) =>
+  send: async <T = void>(method: "POST" | "PATCH" | "DELETE", path: string, body?: unknown) =>
     (await request<{ data: T } | undefined>(method, path, body))?.data as T,
 };
 
@@ -87,20 +113,37 @@ export function useAccount() {
 }
 
 /** Loads a cursor-paginated list. refresh decides how often to reload while the page is open. */
-export function useList<T>(path: string, refresh?: (items: T[]) => number | false, enabled = true) {
+export function useList<T>(path: string, refresh?: (items: T[]) => number | false) {
   const query = useInfiniteQuery({
     queryKey: ["list", path],
-    queryFn: ({ pageParam }) => request<Page<T>>("GET", path + (pageParam && `?cursor=${pageParam}`)),
+    queryFn: ({ pageParam }) => request<Page<T>>("GET", path + (pageParam && `${path.includes("?") ? "&" : "?"}cursor=${pageParam}`)),
     initialPageParam: "",
     getNextPageParam: (last) => last.next_cursor,
     refetchInterval: (q) => refresh?.(q.state.data?.pages.flatMap((p) => p.data) ?? []) ?? false,
-    enabled,
   });
   return { ...query, items: query.data?.pages.flatMap((p) => p.data) };
 }
 
 export const isActive = (task: Task) => task.status === "queued" || task.status === "running";
 export const refreshWhileActive = (tasks: Task[]) => (tasks.some(isActive) ? 2000 : false);
+
+/** How often agents report, and so how often it is worth asking. */
+export const heartbeat = 15_000;
+
+export const percent = (used: number, total: number) => (100 * used) / total;
+
+export function formatBytes(bytes: number) {
+  const units = ["B", "KB", "MB", "GB", "TB", "PB"];
+  const power = bytes < 1 ? 0 : Math.min(Math.floor(Math.log2(bytes) / 10), units.length - 1);
+  const value = bytes / 1024 ** power;
+  return `${value.toFixed(value < 10 && power > 0 ? 1 : 0)} ${units[power]}`;
+}
+
+export function formatDuration(seconds: number) {
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor(seconds / 3600) % 24;
+  return days > 0 ? `${days}d ${hours}h` : hours > 0 ? `${hours}h ${Math.floor(seconds / 60) % 60}m` : `${Math.floor(seconds / 60)}m`;
+}
 
 export const formatTime = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });

@@ -3,8 +3,10 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import PanelLayout from "@/app/(panel)/layout";
+import ServersPage from "@/app/(panel)/servers/page";
 import UsersPage from "@/app/(panel)/users/page";
 import LoginPage from "@/app/login/page";
+import { MetricChart } from "@/components/metric-chart";
 import { Providers } from "@/components/providers";
 
 const replace = vi.fn();
@@ -62,4 +64,27 @@ test("adding a user shows field errors next to the field", async () => {
   await userEvent.click(screen.getAllByRole("button", { name: "Add user" }).at(-1)!);
   expect(await screen.findByText("This email is already in use.")).toBeTruthy();
   expect(screen.getByLabelText("Email").getAttribute("aria-invalid")).toBe("true");
+});
+
+test("adding a server shows its commands and reports when it connects", async () => {
+  const server = { id: 7, name: "web-1", status: "pending", system: null, agent_version: "", capabilities: [], metrics: null, last_seen_at: null, created_at: "2026-01-01T00:00:00Z" };
+  fetchMock.mockImplementation(async (url, init) => {
+    if (url.endsWith("/auth/me")) return respond(200, { data: account("owner", ["servers.read", "servers.manage"]) });
+    if (init?.method === "POST") return respond(201, { data: { server, token: "SECRET", expires_at: "2026-01-01T00:15:00Z" } });
+    if (url.endsWith("/servers/7")) return respond(200, { data: { ...server, status: "healthy" } });
+    return respond(200, { data: [] });
+  });
+  show(<ServersPage />);
+  await userEvent.click(await screen.findByRole("button", { name: "Add server" }));
+  await userEvent.type(screen.getByLabelText("Name"), "web-1");
+  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+  expect(await screen.findByText(/enroll -url .* -token SECRET/)).toBeTruthy();
+  expect(await screen.findByText("The server is connected.")).toBeTruthy();
+});
+
+test("a chart leaves a gap where readings are missing", () => {
+  const samples = [0, 1, 2, 8, 9].map((time) => ({ time, value: 50 }));
+  const { container } = render(<MetricChart title="CPU use" samples={samples} from={0} to={10} gap={2.5} />);
+  expect(container.querySelector("path")?.getAttribute("d")?.match(/M/g)).toHaveLength(2);
+  expect(screen.getByRole("img").getAttribute("aria-label")).toContain("latest 50.0 percent");
 });

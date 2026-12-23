@@ -9,6 +9,7 @@ import { api, isUnauthenticated, useAccount, type Permission } from "@/lib/api";
 
 const nav: { href: string; label: string; needs?: Permission }[] = [
   { href: "/", label: "Overview" },
+  { href: "/servers", label: "Servers", needs: "servers.read" },
   { href: "/tasks", label: "Tasks", needs: "tasks.read" },
   { href: "/users", label: "Users & access", needs: "users.read" },
   { href: "/audit", label: "Audit log", needs: "audit.read" },
@@ -39,7 +40,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
   }
 
   const allowed = nav.filter((item) => !item.needs || account.permissions.includes(item.needs));
-  const current = nav.find((item) => item.href === pathname);
+  const current = nav.find((item) => (item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)));
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[14rem_1fr]">
       <aside className="flex flex-col border-b border-line bg-surface md:sticky md:top-0 md:h-dvh md:border-r md:border-b-0">
@@ -49,7 +50,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
             <Link
               key={item.href}
               href={item.href}
-              aria-current={pathname === item.href ? "page" : undefined}
+              aria-current={item === current ? "page" : undefined}
               className="rounded-md px-3 py-2 text-sm whitespace-nowrap text-muted hover:text-ink aria-[current=page]:bg-canvas aria-[current=page]:font-medium aria-[current=page]:text-ink"
             >
               {item.label}

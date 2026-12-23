@@ -1,9 +1,16 @@
-.PHONY: build web test lint db
+.PHONY: build agent web test lint db
+
+AGENT_FLAGS = -ldflags "-s -w -X main.version=$(shell git describe --always --dirty)"
 
 # Produces bin/simplepanel with the web interface embedded.
 # Release from a clean checkout: assets of earlier builds stay in dist otherwise.
 build: web
 	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o bin/simplepanel ./cmd/simplepanel
+
+# The agent runs only on Linux.
+agent:
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath $(AGENT_FLAGS) -o bin/simplepanel-agent-linux-amd64 ./cmd/simplepanel-agent
+	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath $(AGENT_FLAGS) -o bin/simplepanel-agent-linux-arm64 ./cmd/simplepanel-agent
 
 web:
 	cd web && npm ci && npm run build

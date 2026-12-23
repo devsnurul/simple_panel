@@ -1,0 +1,43 @@
+[Unit]
+Description=Simple Panel server agent
+Documentation=https://github.com/devsnurul/simple_panel/blob/main/docs/installation/agent.md
+Wants=network-online.target
+After=network-online.target
+# Not an error: the agent has nothing to do until it is enrolled.
+ConditionPathExists=/var/lib/simplepanel-agent/state.json
+
+[Service]
+ExecStart=/usr/local/bin/simplepanel-agent run
+EnvironmentFile=-/etc/simplepanel-agent.env
+User=simplepanel-agent
+Group=simplepanel-agent
+StateDirectory=simplepanel-agent
+StateDirectoryMode=0700
+UMask=0077
+Restart=always
+RestartSec=5
+MemoryMax=128M
+TasksMax=64
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

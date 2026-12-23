@@ -132,6 +132,8 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       ref={ref}
       aria-labelledby={titleId}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
+      // Browsers close it without asking on a second Escape. Reopen it unless the owner removes it.
+      onClose={() => { onClose(); ref.current?.showModal(); }}
       className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface p-5 text-ink"
     >
       <h2 id={titleId} className="mb-4 text-base font-semibold">{title}</h2>

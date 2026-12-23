@@ -44,10 +44,12 @@ jobs:
       - run: make release VERSION="$TAG"
       - uses: actions/attest-build-provenance@v3
         with:
-          subject-path: dist-release/*.tar.gz
+          subject-path: |
+            dist-release/*.tar.gz
+            dist-release/install.sh
       - name: Publish
         run: |
           prerelease=
           case "$TAG" in *-*) prerelease=--prerelease ;; esac
           gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md $prerelease \
-            dist-release/*.tar.gz dist-release/SHA256SUMS
+            dist-release/*.tar.gz dist-release/install.sh dist-release/SHA256SUMS

@@ -25,6 +25,7 @@ import (
 	"github.com/devsnurul/simple_panel/internal/identity"
 	"github.com/devsnurul/simple_panel/internal/maintenance"
 	"github.com/devsnurul/simple_panel/internal/mcpgateway"
+	"github.com/devsnurul/simple_panel/internal/secret"
 	"github.com/devsnurul/simple_panel/internal/servers"
 	"github.com/devsnurul/simple_panel/internal/tasks"
 )
@@ -75,9 +76,16 @@ func (s *Server) routes() []route {
 		{"POST /api/v1/auth/logout", signedIn, s.logout},
 		{"GET /api/v1/auth/me", signedIn, s.me},
 		{"POST /api/v1/auth/password", signedIn, s.changePassword},
+		{"POST /api/v1/auth/two-factor", signedIn, s.startTwoFactor},
+		{"POST /api/v1/auth/two-factor/confirm", signedIn, s.confirmTwoFactor},
+		{"POST /api/v1/auth/two-factor/disable", signedIn, s.disableTwoFactor},
+		{"GET /api/v1/auth/sessions", signedIn, s.listSessions},
+		{"DELETE /api/v1/auth/sessions", signedIn, s.endOtherSessions},
+		{"DELETE /api/v1/auth/sessions/{id}", signedIn, s.endSession},
 		{"GET /api/v1/users", identity.ReadUsers, s.listUsers},
 		{"POST /api/v1/users", identity.ManageUsers, s.createUser},
 		{"PATCH /api/v1/users/{id}", identity.ManageUsers, s.updateUser},
+		{"DELETE /api/v1/users/{id}/two-factor", identity.ManageUsers, s.resetTwoFactor},
 		{"GET /api/v1/servers", identity.ReadServers, s.listServers},
 		{"POST /api/v1/servers", identity.ManageServers, s.createServer},
 		{"GET /api/v1/servers/{id}", identity.ReadServers, s.getServer},
@@ -239,6 +247,12 @@ func toAPIError(err error) apiError {
 		apiError
 	}{
 		{identity.ErrInvalidCredentials, apiError{status: http.StatusUnauthorized, Code: "invalid_credentials", Message: "The email or password is incorrect."}},
+		{identity.ErrTwoFactorRequired, apiError{status: http.StatusUnauthorized, Code: "two_factor_required", Message: "Enter the code from your authenticator app."}},
+		{identity.ErrTooManyCodes, apiError{status: http.StatusTooManyRequests, Code: "too_many_codes", Message: "Too many wrong codes. Wait 15 minutes or use a recovery code."}},
+		{identity.ErrTwoFactorOn, apiError{status: http.StatusConflict, Code: "two_factor_on", Message: "Two-factor sign-in is already on."}},
+		{identity.ErrTwoFactorOff, apiError{status: http.StatusConflict, Code: "two_factor_off", Message: "Two-factor sign-in is not set up."}},
+		{identity.ErrSessionNotFound, apiError{status: http.StatusNotFound, Code: "not_found", Message: "Session not found."}},
+		{secret.ErrNoKey, apiError{status: http.StatusConflict, Code: "secret_key_missing", Message: "Set SIMPLEPANEL_SECRET_KEY on the server first."}},
 		{identity.ErrUnauthenticated, apiError{status: http.StatusUnauthorized, Code: "unauthenticated", Message: "Sign in to continue."}},
 		{identity.ErrForbidden, apiError{status: http.StatusForbidden, Code: "forbidden", Message: "Your role does not allow this."}},
 		{identity.ErrNotFound, apiError{status: http.StatusNotFound, Code: "not_found", Message: "User not found."}},
@@ -415,19 +429,16 @@ type account struct {
 func toAccount(u identity.User) account { return account{u, u.Role.Permissions()} }
 
 func (s *Server) login(w http.ResponseWriter, r request) (any, error) {
-	var in struct {
-		Email    string `json:"email"`
-		Password string `json:"password"`
-	}
+	var in identity.Credentials
 	if err := decode(w, r, &in); err != nil {
 		return nil, err
 	}
 	from := network(r.ip)
 	if !s.limits.allow("login:"+from, 20, 15*time.Minute) ||
-		!s.limits.allow("login:"+from+":"+strings.ToLower(strings.TrimSpace(in.Email)), 5, 15*time.Minute) {
+		!s.limits.allow("login:"+from+":"+strings.ToLower(strings.TrimSpace(in.Email)), 10, 15*time.Minute) {
 		return nil, errRateLimited
 	}
-	token, user, err := s.Users.Login(r.Context(), in.Email, in.Password, r.ip)
+	token, user, err := s.Users.Login(r.Context(), in, r.ip, r.UserAgent())
 	if err != nil {
 		return nil, err
 	}
@@ -449,21 +460,85 @@ func (s *Server) me(_ http.ResponseWriter, r request) (any, error) {
 
 func (s *Server) changePassword(w http.ResponseWriter, r request) (any, error) {
 	var in struct {
-		Current string `json:"current_password"`
+		Current string `json:"password"`
 		New     string `json:"new_password"`
 	}
 	if err := decode(w, r, &in); err != nil {
 		return nil, err
 	}
-	if !s.limits.allow("password:"+strconv.FormatInt(r.actor.ID, 10), 5, 15*time.Minute) {
+	if !s.allowPassword(r) {
 		return nil, errRateLimited
 	}
-	err := s.Users.ChangePassword(r.Context(), r.actor, r.token, in.Current, in.New)
-	if errors.Is(err, identity.ErrInvalidCredentials) {
-		// Not a 401: the session is fine, the typed password is not.
-		return nil, identity.ValidationError{"current_password": "This is not your current password."}
+	return nil, s.Users.ChangePassword(r.Context(), r.actor, r.token, in.Current, in.New)
+}
+
+// allowPassword limits guessing the password from a session that was left open.
+func (s *Server) allowPassword(r request) bool {
+	return s.limits.allow("password:"+strconv.FormatInt(r.actor.ID, 10), 10, 15*time.Minute)
+}
+
+func (s *Server) startTwoFactor(w http.ResponseWriter, r request) (any, error) {
+	var in struct {
+		Password string `json:"password"`
 	}
-	return nil, err
+	if err := decode(w, r, &in); err != nil {
+		return nil, err
+	}
+	if !s.allowPassword(r) {
+		return nil, errRateLimited
+	}
+	return s.Users.StartTwoFactor(r.Context(), r.actor, in.Password)
+}
+
+func (s *Server) confirmTwoFactor(w http.ResponseWriter, r request) (any, error) {
+	var in struct {
+		Code string `json:"code"`
+	}
+	if err := decode(w, r, &in); err != nil {
+		return nil, err
+	}
+	codes, err := s.Users.ConfirmTwoFactor(r.Context(), r.actor, r.token, in.Code)
+	return map[string][]string{"recovery_codes": codes}, err
+}
+
+func (s *Server) disableTwoFactor(w http.ResponseWriter, r request) (any, error) {
+	var in struct {
+		Password string `json:"password"`
+		Code     string `json:"code"`
+	}
+	if err := decode(w, r, &in); err != nil {
+		return nil, err
+	}
+	if !s.allowPassword(r) {
+		return nil, errRateLimited
+	}
+	return nil, s.Users.DisableTwoFactor(r.Context(), r.actor, in.Password, in.Code)
+}
+
+func (s *Server) resetTwoFactor(_ http.ResponseWriter, r request) (any, error) {
+	id, err := pathID(r)
+	if err != nil {
+		return nil, err
+	}
+	return nil, s.Users.ResetTwoFactor(r.Context(), r.actor, id)
+}
+
+func (s *Server) listSessions(_ http.ResponseWriter, r request) (any, error) {
+	return paginate(r, func(v identity.Session) int64 { return v.ID }, func(ctx context.Context, before int64, limit int) ([]identity.Session, error) {
+		return s.Users.Sessions(ctx, r.actor, r.token, before, limit)
+	})
+}
+
+func (s *Server) endSession(_ http.ResponseWriter, r request) (any, error) {
+	id, err := pathID(r)
+	if err != nil {
+		return nil, err
+	}
+	return nil, s.Users.EndSession(r.Context(), r.actor, id)
+}
+
+func (s *Server) endOtherSessions(_ http.ResponseWriter, r request) (any, error) {
+	return nil, s.Users.EndOtherSessions(r.Context(), r.actor, r.token)
 }
 
 func (s *Server) listUsers(_ http.ResponseWriter, r request) (any, error) {

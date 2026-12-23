@@ -138,14 +138,14 @@ func (g *Gateway) verify(ctx context.Context, token string, _ *http.Request) (*a
 	var expires time.Time
 	var stale bool
 	u := &c.user
-	err := g.pool.QueryRow(ctx, `SELECT u.id, u.email, u.name, u.role, u.active, u.created_at,
+	err := g.pool.QueryRow(ctx, `SELECT u.id, u.email, u.name, u.role, u.active, u.created_at, u.totp_enabled,
 			g.id, c.name, g.server_ids, s.disabled_tools, t.expires_at,
 			g.last_used_at IS NULL OR g.last_used_at < now() - interval '1 minute'
 		FROM mcp_tokens t JOIN mcp_grants g ON g.id = t.grant_id JOIN users u ON u.id = g.user_id
 			JOIN mcp_clients c ON c.client_id = g.client_id CROSS JOIN mcp_settings s
 		WHERE t.token_hash = $1 AND t.kind = 'access' AND t.expires_at > now()
 			AND g.revoked_at IS NULL AND g.resource = $2 AND u.active`, hash(token), g.resource()).
-		Scan(&u.ID, &u.Email, &u.Name, &u.Role, &u.Active, &u.CreatedAt,
+		Scan(&u.ID, &u.Email, &u.Name, &u.Role, &u.Active, &u.CreatedAt, &u.TwoFactor,
 			&c.grantID, &c.clientName, &c.serverIDs, &c.disabled, &expires, &stale)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, auth.ErrInvalidToken

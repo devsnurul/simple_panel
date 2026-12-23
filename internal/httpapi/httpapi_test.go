@@ -17,6 +17,7 @@ import (
 	"github.com/devsnurul/simple_panel/internal/identity"
 	"github.com/devsnurul/simple_panel/internal/maintenance"
 	"github.com/devsnurul/simple_panel/internal/mcpgateway"
+	"github.com/devsnurul/simple_panel/internal/secret"
 	"github.com/devsnurul/simple_panel/internal/servers"
 	"github.com/devsnurul/simple_panel/internal/tasks"
 )
@@ -63,7 +64,11 @@ func (c *client) login(email, password string) {
 func setup(t *testing.T) (*Server, *client) {
 	t.Parallel()
 	pool := dbtest.New(t)
-	users := identity.NewService(pool)
+	secrets, err := secret.NewBox(make([]byte, secret.KeySize))
+	if err != nil {
+		t.Fatal(err)
+	}
+	users := identity.NewService(pool, secrets)
 	log := slog.New(slog.DiscardHandler)
 	fleet := servers.NewService(pool, log)
 	t.Cleanup(fleet.Close)
@@ -134,7 +139,7 @@ func TestInputHandling(t *testing.T) {
 	c.expect(400, "GET", users+"?limit=0", "")
 	c.expect(400, "GET", users+"?cursor=x", "")
 	c.expect(404, "GET", "/api/v1/nothing", "")
-	c.expect(422, "POST", "/api/v1/auth/password", `{"current_password":"wrong","new_password":"a long test password"}`)
+	c.expect(422, "POST", "/api/v1/auth/password", `{"password":"wrong","new_password":"a long test password"}`)
 }
 
 func TestCrossOriginWritesAreRejected(t *testing.T) {
@@ -147,7 +152,7 @@ func TestCrossOriginWritesAreRejected(t *testing.T) {
 func TestLoginRateLimit(t *testing.T) {
 	_, c := setup(t)
 	body := `{"email":"victim@example.com","password":"guess"}`
-	for range 5 {
+	for range 10 {
 		c.expect(401, "POST", "/api/v1/auth/login", body)
 	}
 	c.expect(429, "POST", "/api/v1/auth/login", body)

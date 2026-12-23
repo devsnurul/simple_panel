@@ -24,6 +24,7 @@ import (
 	"github.com/devsnurul/simple_panel/internal/maintenance"
 	"github.com/devsnurul/simple_panel/internal/mcpgateway"
 	"github.com/devsnurul/simple_panel/internal/safehttp"
+	"github.com/devsnurul/simple_panel/internal/secret"
 	"github.com/devsnurul/simple_panel/internal/servers"
 	"github.com/devsnurul/simple_panel/internal/tasks"
 	"github.com/devsnurul/simple_panel/internal/webui"
@@ -33,6 +34,7 @@ const usage = `Usage:
   simplepanel serve                                  run the control plane
   simplepanel create-owner -email EMAIL -name NAME   add an owner and print a password
   simplepanel reset-password -email EMAIL            set and print a new password
+  simplepanel reset-two-factor -email EMAIL          turn off two-factor sign-in
 
 Configuration comes from SIMPLEPANEL_* environment variables.
 `
@@ -58,7 +60,7 @@ func run(ctx context.Context, args []string) error {
 	case "create-owner":
 		flags.StringVar(&name, "name", "", "full name")
 		fallthrough
-	case "reset-password":
+	case "reset-password", "reset-two-factor":
 		flags.StringVar(&email, "email", "", "email address")
 	case "help", "-h", "--help":
 		fmt.Print(usage)
@@ -83,7 +85,11 @@ func run(ctx context.Context, args []string) error {
 	if err := database.Migrate(ctx, pool); err != nil {
 		return err
 	}
-	users := identity.NewService(pool)
+	secrets, err := secret.NewBox(cfg.SecretKey)
+	if err != nil {
+		return err
+	}
+	users := identity.NewService(pool, secrets)
 
 	var password string
 	switch args[0] {
@@ -91,6 +97,12 @@ func run(ctx context.Context, args []string) error {
 		password, err = users.CreateOwner(ctx, email, name)
 	case "reset-password":
 		password, err = users.ResetPassword(ctx, email)
+	case "reset-two-factor":
+		if err := users.ResetTwoFactorByEmail(ctx, email); err != nil {
+			return err
+		}
+		fmt.Printf("Two-factor sign-in is off for %s.\n", email)
+		return nil
 	default:
 		return serve(ctx, cfg, pool, users)
 	}

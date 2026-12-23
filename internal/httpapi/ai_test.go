@@ -343,7 +343,7 @@ func TestAIAccessEnds(t *testing.T) {
 		"disconnected by an owner": func(_ *aiClient, _ *client, _, path string) { owner.expect(204, "DELETE", path, "") },
 		"user deactivated":         func(_ *aiClient, _ *client, path, _ string) { owner.expect(200, "PATCH", path, `{"active":false}`) },
 		"password changed": func(_ *aiClient, user *client, _, _ string) {
-			user.expect(204, "POST", "/api/v1/auth/password", `{"current_password":"a long test password","new_password":"another long password"}`)
+			user.expect(204, "POST", "/api/v1/auth/password", `{"password":"a long test password","new_password":"another long password"}`)
 		},
 		"revoked by the client": func(ai *aiClient, user *client, _, _ string) {
 			if w := user.post(mcpgateway.RevokePath, url.Values{"token": {ai.tokens.Refresh}}); w.Code != 200 {

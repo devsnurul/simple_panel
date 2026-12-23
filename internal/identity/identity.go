@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/devsnurul/simple_panel/internal/audit"
+	"github.com/devsnurul/simple_panel/internal/secret"
 )
 
 const (
@@ -49,9 +50,10 @@ type User struct {
 	Role      Role      `json:"role"`
 	Active    bool      `json:"active"`
 	CreatedAt time.Time `json:"created_at"`
+	TwoFactor bool      `json:"two_factor"`
 }
 
-const userColumns = `id, email, name, role, active, created_at`
+const userColumns = `id, email, name, role, active, created_at, totp_enabled`
 
 // Actor is the signed-in user making a change, and where from.
 type Actor struct {
@@ -59,9 +61,12 @@ type Actor struct {
 	IP netip.Addr
 }
 
-type Service struct{ pool *pgxpool.Pool }
+type Service struct {
+	pool    *pgxpool.Pool
+	secrets secret.Box
+}
 
-func NewService(pool *pgxpool.Pool) *Service { return &Service{pool} }
+func NewService(pool *pgxpool.Pool, secrets secret.Box) *Service { return &Service{pool, secrets} }
 
 type NewUser struct {
 	Email    string `json:"email"`
@@ -224,19 +229,26 @@ func (s *Service) ChangePassword(ctx context.Context, actor Actor, token, curren
 	if msg := checkPassword(next); msg != "" {
 		return ValidationError{"new_password": msg}
 	}
-	var hash string
-	if err := s.pool.QueryRow(ctx, `SELECT password_hash FROM users WHERE id = $1`, actor.ID).Scan(&hash); err != nil {
+	if err := s.checkOwnPassword(ctx, actor.ID, current); err != nil {
 		return err
-	}
-	if len(current) > maxPasswordLength {
-		return ErrInvalidCredentials
-	}
-	if ok, err := verifyPassword(hash, current); err != nil {
-		return err
-	} else if !ok {
-		return ErrInvalidCredentials
 	}
 	return s.setPassword(ctx, &actor.ID, actor.IP, actor.ID, next, hashToken(token))
+}
+
+func (s *Service) checkOwnPassword(ctx context.Context, id int64, password string) error {
+	var hash string
+	if err := s.pool.QueryRow(ctx, `SELECT password_hash FROM users WHERE id = $1`, id).Scan(&hash); err != nil {
+		return err
+	}
+	if len(password) > maxPasswordLength {
+		return errWrongPassword
+	}
+	if ok, err := verifyPassword(hash, password); err != nil {
+		return err
+	} else if !ok {
+		return errWrongPassword
+	}
+	return nil
 }
 
 // ResetPassword sets a generated password. Like CreateOwner, it is only for the
@@ -270,16 +282,23 @@ func (s *Service) setPassword(ctx context.Context, actorID *int64, ip netip.Addr
 	})
 }
 
-// Login checks credentials and starts a session, returning its token.
-func (s *Service) Login(ctx context.Context, email, password string, ip netip.Addr) (string, User, error) {
-	email = strings.TrimSpace(email)
+type Credentials struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+	Code     string `json:"code"` // from an authenticator app or a recovery code
+}
+
+// Login checks credentials and starts a session, returning its token. It
+// returns ErrTwoFactorRequired when only the code is missing.
+func (s *Service) Login(ctx context.Context, c Credentials, ip netip.Addr, userAgent string) (string, User, error) {
+	email, password := strings.TrimSpace(c.Email), c.Password
 	if !storable(email) || len(password) > maxPasswordLength {
 		return "", User{}, ErrInvalidCredentials
 	}
 	var u User
 	var hash string
 	err := s.pool.QueryRow(ctx, `SELECT `+userColumns+`, password_hash FROM users WHERE lower(email) = lower($1)`, email).
-		Scan(&u.ID, &u.Email, &u.Name, &u.Role, &u.Active, &u.CreatedAt, &hash)
+		Scan(&u.ID, &u.Email, &u.Name, &u.Role, &u.Active, &u.CreatedAt, &u.TwoFactor, &hash)
 	if errors.Is(err, pgx.ErrNoRows) {
 		verifyPassword(dummyHash, password)
 		return "", User{}, ErrInvalidCredentials
@@ -295,22 +314,43 @@ func (s *Service) Login(ctx context.Context, email, password string, ip netip.Ad
 		return "", User{}, errors.Join(ErrInvalidCredentials, err)
 	}
 
+	if !storable(userAgent) {
+		userAgent = ""
+	} else if r := []rune(userAgent); len(r) > 300 {
+		userAgent = string(r[:300])
+	}
 	token := rand.Text() + rand.Text()
+	var refused error
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		// Re-checking the hash under a row lock stops a login with the old
-		// password from outliving a simultaneous password change.
-		tag, err := tx.Exec(ctx, `INSERT INTO sessions (token_hash, user_id, expires_at)
-			SELECT $1, id, $4 FROM users WHERE id = $2 AND password_hash = $3 AND active FOR SHARE`,
-			hashToken(token), u.ID, hash, time.Now().Add(SessionLifetime))
-		if err != nil {
+		// Re-checking under a row lock stops a login with the old password from
+		// outliving a simultaneous password change.
+		err := tx.QueryRow(ctx, `SELECT totp_enabled FROM users WHERE id = $1 AND password_hash = $2 AND active FOR UPDATE`, u.ID, hash).Scan(&u.TwoFactor)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrInvalidCredentials
+		} else if err != nil {
 			return err
 		}
-		if tag.RowsAffected() == 0 {
-			return ErrInvalidCredentials
+		if u.TwoFactor {
+			if strings.TrimSpace(c.Code) == "" {
+				return ErrTwoFactorRequired
+			}
+			if refused, err = s.useCode(ctx, tx, u.ID, c.Code); err != nil {
+				return err
+			} else if refused != nil {
+				return audit.Write(ctx, tx, audit.Entry{Action: "session.login_failed", TargetType: "user", TargetID: &u.ID, IP: ip,
+					Details: map[string]any{"reason": "two-factor code"}})
+			}
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO sessions (token_hash, user_id, expires_at, ip, user_agent) VALUES ($1, $2, $3, $4, $5)`,
+			hashToken(token), u.ID, time.Now().Add(SessionLifetime), ip, userAgent); err != nil {
+			return err
 		}
 		return audit.Write(ctx, tx, audit.Entry{ActorID: &u.ID, Action: "session.login", TargetType: "user", TargetID: &u.ID, IP: ip})
 	})
-	return token, u, err
+	if err = errors.Join(err, refused); err != nil {
+		return "", User{}, err
+	}
+	return token, u, nil
 }
 
 // Authenticate returns the active user who owns a valid session token.
@@ -318,12 +358,12 @@ func (s *Service) Authenticate(ctx context.Context, token string) (User, error) 
 	var u User
 	var stale bool
 	hash := hashToken(token)
-	err := s.pool.QueryRow(ctx, `SELECT u.id, u.email, u.name, u.role, u.active, u.created_at,
+	err := s.pool.QueryRow(ctx, `SELECT u.id, u.email, u.name, u.role, u.active, u.created_at, u.totp_enabled,
 			s.last_seen_at < now() - interval '1 minute'
 		FROM sessions s JOIN users u ON u.id = s.user_id
 		WHERE s.token_hash = $1 AND u.active AND s.expires_at > now()
 			AND s.last_seen_at > now() - make_interval(secs => $2)`, hash, sessionIdle.Seconds()).
-		Scan(&u.ID, &u.Email, &u.Name, &u.Role, &u.Active, &u.CreatedAt, &stale)
+		Scan(&u.ID, &u.Email, &u.Name, &u.Role, &u.Active, &u.CreatedAt, &u.TwoFactor, &stale)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, ErrUnauthenticated
 	} else if err != nil {

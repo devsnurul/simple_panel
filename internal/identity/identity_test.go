@@ -12,6 +12,7 @@ import (
 
 	"github.com/devsnurul/simple_panel/internal/audit"
 	"github.com/devsnurul/simple_panel/internal/database/dbtest"
+	"github.com/devsnurul/simple_panel/internal/secret"
 )
 
 const testPassword = "correct horse battery"
@@ -21,7 +22,11 @@ var ctx = context.Background()
 func setup(t *testing.T) (*Service, *pgxpool.Pool) {
 	t.Parallel()
 	pool := dbtest.New(t)
-	return NewService(pool), pool
+	secrets, err := secret.NewBox(make([]byte, secret.KeySize))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return NewService(pool, secrets), pool
 }
 
 func addUser(t *testing.T, s *Service, name string, role Role) Actor {
@@ -35,7 +40,7 @@ func addUser(t *testing.T, s *Service, name string, role Role) Actor {
 
 func login(t *testing.T, s *Service, a Actor) string {
 	t.Helper()
-	token, _, err := s.Login(ctx, a.Email, testPassword, netip.Addr{})
+	token, _, err := s.Login(ctx, Credentials{Email: a.Email, Password: testPassword}, netip.Addr{}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,10 +77,10 @@ func TestLoginAndSessionLifecycle(t *testing.T) {
 	a := addUser(t, s, "ann", Viewer)
 
 	for _, c := range [][2]string{{a.Email, "wrong password!"}, {"nobody@example.com", testPassword}, {"\x00", testPassword}} {
-		_, _, err := s.Login(ctx, c[0], c[1], netip.Addr{})
+		_, _, err := s.Login(ctx, Credentials{Email: c[0], Password: c[1]}, netip.Addr{}, "")
 		expect(t, err, ErrInvalidCredentials)
 	}
-	token, _, err := s.Login(ctx, "ANN@example.com", testPassword, netip.Addr{})
+	token, _, err := s.Login(ctx, Credentials{Email: "ANN@example.com", Password: testPassword}, netip.Addr{}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +180,7 @@ func TestDeactivationEndsSessionsAndIsAudited(t *testing.T) {
 	}
 	_, err := s.Authenticate(ctx, token)
 	expect(t, err, ErrUnauthenticated)
-	_, _, err = s.Login(ctx, dev.Email, testPassword, netip.Addr{})
+	_, _, err = s.Login(ctx, Credentials{Email: dev.Email, Password: testPassword}, netip.Addr{}, "")
 	expect(t, err, ErrInvalidCredentials)
 
 	records, err := audit.List(ctx, pool, math.MaxInt64, 2)
@@ -208,7 +213,7 @@ func TestPasswordChangeAndReset(t *testing.T) {
 	current, other := login(t, s, a), login(t, s, a)
 	const next = "another long password"
 
-	expect(t, s.ChangePassword(ctx, a, current, "wrong password!", next), ErrInvalidCredentials)
+	expectInvalid(t, s.ChangePassword(ctx, a, current, "wrong password!", next), "password")
 	if err := s.ChangePassword(ctx, a, current, testPassword, next); err != nil {
 		t.Fatal(err)
 	}
@@ -217,7 +222,7 @@ func TestPasswordChangeAndReset(t *testing.T) {
 	}
 	_, err := s.Authenticate(ctx, other)
 	expect(t, err, ErrUnauthenticated)
-	_, _, err = s.Login(ctx, a.Email, testPassword, netip.Addr{})
+	_, _, err = s.Login(ctx, Credentials{Email: a.Email, Password: testPassword}, netip.Addr{}, "")
 	expect(t, err, ErrInvalidCredentials)
 
 	generated, err := s.ResetPassword(ctx, a.Email)
@@ -226,7 +231,7 @@ func TestPasswordChangeAndReset(t *testing.T) {
 	}
 	_, err = s.Authenticate(ctx, current)
 	expect(t, err, ErrUnauthenticated)
-	if _, _, err := s.Login(ctx, a.Email, generated, netip.Addr{}); err != nil {
+	if _, _, err := s.Login(ctx, Credentials{Email: a.Email, Password: generated}, netip.Addr{}, ""); err != nil {
 		t.Error(err)
 	}
 	_, err = s.ResetPassword(ctx, "nobody@example.com")

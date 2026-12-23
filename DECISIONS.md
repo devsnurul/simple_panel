@@ -160,7 +160,7 @@ feature needs it, so an existing installation still starts. The installer genera
 ## 23. The installer is one script, pinned to its release
 
 Each release publishes its own `install.sh`, which installs exactly that version and checks the
-checksums, so there is no moving "latest" and no domain to keep. The panel runs directly on
+checksums. GitHub's "latest" address leads to the newest full release, so there is no domain to keep. The panel runs directly on
 the host: it is one program, and running it in Docker would need a way back to the host anyway.
 PostgreSQL and Caddy come from the distribution, which keeps their security updates in the
 system's normal ones. That limits the panel to systems with PostgreSQL 16, Ubuntu 24.04 and

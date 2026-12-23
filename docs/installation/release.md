@@ -1,25 +1,25 @@
 # Installing Simple Panel
 
-**Alpha releases are for evaluation.** Do not rely on them, and prefer to keep the panel off
-the internet.
+**This is early software**, tested in containers but not yet on a real VPS. Try it on a server you
+can afford to lose, and prefer to keep the panel off the internet.
 
 ## With the installer
 
 The panel needs Ubuntu 24.04 or newer or Debian 13 or newer, on amd64 or arm64, with
 512 MB of memory and 1.5 GB of free disk space.
 
-Choose a release on the [releases page](https://github.com/devsnurul/simple_panel/releases)
-that contains `install.sh` (every release after `v0.1.0-alpha.1`), and use its version here:
-
 ```bash
-curl -fsSL https://github.com/devsnurul/simple_panel/releases/download/VERSION/install.sh | sudo bash
+curl -fsSL https://github.com/devsnurul/simple_panel/releases/latest/download/install.sh | sudo bash
 ```
+
+That installs the newest release. For another one, use the address of its `install.sh` on the
+[releases page](https://github.com/devsnurul/simple_panel/releases).
 
 It asks for your email address and prints your password at the end. To answer in advance, or
 to choose more:
 
 ```bash
-curl -fsSL .../install.sh | sudo bash -s -- --email you@example.com --domain panel.example.com
+curl -fsSL https://github.com/devsnurul/simple_panel/releases/latest/download/install.sh | sudo bash -s -- --email you@example.com --domain panel.example.com
 ```
 
 | Option | Meaning |
@@ -61,13 +61,13 @@ changes cannot be undone.
 The agent is upgraded on each server with the command `agent` and no further options:
 
 ```bash
-curl -fsSL .../install.sh | sudo bash -s -- agent
+curl -fsSL https://github.com/devsnurul/simple_panel/releases/latest/download/install.sh | sudo bash -s -- agent
 ```
 
 ### Problems and administration
 
 ```bash
-curl -fsSL .../install.sh | sudo bash -s -- diagnose
+curl -fsSL https://github.com/devsnurul/simple_panel/releases/latest/download/install.sh | sudo bash -s -- diagnose
 sudo simplepanel-admin reset-password -email you@example.com
 sudo simplepanel-admin reset-two-factor -email you@example.com
 ```

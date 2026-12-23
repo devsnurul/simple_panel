@@ -3,8 +3,19 @@
 An open-source control panel that makes running a Linux VPS simple: deploy
 applications, manage servers, databases, domains and backups from one web UI.
 
-> **Status: pre-alpha.** Simple Panel can show the health of your servers. It cannot
-> deploy applications or change a server yet. It is for evaluation, not for production. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exactly what works.
+> **Status: early release.** Simple Panel can show the health of your servers. It cannot
+> deploy applications or change a server yet. It is tested in containers but
+> not yet on a real VPS. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exactly what works.
+
+## Install
+
+On Ubuntu 24.04 or newer, or Debian 13 or newer:
+
+```bash
+curl -fsSL https://github.com/devsnurul/simple_panel/releases/latest/download/install.sh | sudo bash
+```
+
+[Options, upgrades and removal](docs/installation/release.md).
 
 ## What works today
 

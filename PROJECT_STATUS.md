@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-12-23. Release status: **pre-alpha**, see the
+Updated: 2026-12-23. Release status: **early release (0.x)**, see the
 [releases page](https://github.com/devsnurul/simple_panel/releases). Current milestone:
 **MVP 1, core platform**.
 

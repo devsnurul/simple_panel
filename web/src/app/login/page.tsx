@@ -13,7 +13,9 @@ export default function LoginPage() {
       api.send<Account>("POST", "/auth/login", { email: form.get("email"), password: form.get("password") }),
     onSuccess: (account) => {
       client.setQueryData(["me"], account);
-      router.replace("/");
+      // Only the consent page may be returned to, so a link cannot send people elsewhere.
+      const next = new URLSearchParams(window.location.search).get("next") ?? "";
+      router.replace(next.startsWith("/connect?") ? next : "/");
     },
   });
 

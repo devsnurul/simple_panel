@@ -2,7 +2,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 export const roles = ["owner", "admin", "developer", "operator", "viewer"] as const;
 export type Role = (typeof roles)[number];
-export type Permission = "users.read" | "users.manage" | "audit.read" | "tasks.read" | "tasks.manage" | "servers.read" | "servers.manage";
+export type Permission = "users.read" | "users.manage" | "audit.read" | "tasks.read" | "tasks.manage" | "servers.read" | "servers.manage" | "ai.connect" | "ai.manage";
 
 export type User = {
   id: number;
@@ -64,6 +64,32 @@ export type AuditEntry = {
   target_id: number | null;
   ip: string | null;
   details: Record<string, unknown>;
+};
+
+export type AITool = { name: string; title: string; description: string };
+export type AIOverview = { configured: boolean; enabled: boolean; endpoint: string; tools: (AITool & { enabled: boolean })[] };
+export type AIConsent = { client_name: string; verified_host: string; redirect_host: string; local: boolean; tools: AITool[] };
+export type AIClient = {
+  id: number;
+  client_name: string;
+  client_id: string;
+  user_email: string;
+  server_ids: number[] | null;
+  created_at: string;
+  last_used_at: string | null;
+  tools: string[];
+};
+export type AIActivity = {
+  id: number;
+  created_at: string;
+  user_email: string;
+  client_name: string;
+  tool: string;
+  server_id: number | null;
+  status: "succeeded" | "failed" | "denied";
+  input: Record<string, unknown>;
+  result: string;
+  error: string;
 };
 
 export class ApiError extends Error {

@@ -11,6 +11,7 @@ const nav: { href: string; label: string; needs?: Permission }[] = [
   { href: "/", label: "Overview" },
   { href: "/servers", label: "Servers", needs: "servers.read" },
   { href: "/tasks", label: "Tasks", needs: "tasks.read" },
+  { href: "/ai", label: "AI & MCP", needs: "ai.connect" },
   { href: "/users", label: "Users & access", needs: "users.read" },
   { href: "/audit", label: "Audit log", needs: "audit.read" },
   { href: "/settings", label: "Settings" },

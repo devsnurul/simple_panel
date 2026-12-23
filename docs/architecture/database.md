@@ -13,7 +13,7 @@ truth; this page explains intent.
   be recovered will be encrypted (see the [threat model](../security/threat-model.md)).
 - Migrations are forward only. Recovery from a bad migration is restore from backup.
 
-## Phase 1 tables
+## Tables
 
 | Table | Purpose | Notes |
 |---|---|---|
@@ -22,18 +22,20 @@ truth; this page explains intent.
 | `audit_logs` | Who did what | No update path in code. Pruned after the retention period. |
 | `tasks` | Queue and history | Partial index on claimable rows. Unique idempotency key. |
 | `task_logs` | Task output | Cascades with the task. |
+| `servers` | Managed servers | Holds the agent's public key, a pending key during rotation, a hashed enrollment token and the latest readings. Online status is not stored; it is whether a connection exists. |
+| `server_metrics` | History | One row per server and minute, kept for seven days. |
 
 ## Planned tables
 
-Added in the phase that uses them, not before.
+Added in the milestone that uses them, not before.
 
-| Phase | Tables |
+| Milestone | Tables |
 |---|---|
-| 2 | `servers`, `agents`, `enrollment_tokens`, `metrics` (partitioned by day, with rollups) |
-| 3 | `projects`, `applications`, `environment_variables`, `deployments` |
-| 4 | `domains`, `certificates`, `proxy_routes` |
-| 5 | `database_instances`, `storage_buckets`, `backups`, `backup_schedules` |
-| 6 | `kubernetes_clusters` |
+| MVP 2 | `secrets`, `applications`, `environment_variables`, `deployments`, `domains`, `certificates`, `proxy_routes` |
+| MVP 3 | `database_instances`, `volumes`, `backups`, `backup_schedules` |
+| MVP 4 | `storage_buckets`, `kubernetes_clusters`, resource-level grants |
+
+Templates are files in the repository, not rows.
 
 Containers, images and Kubernetes objects get no tables. Their runtime is the
 source of truth, and a copy would only go stale.

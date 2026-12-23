@@ -3,15 +3,20 @@
 An open-source control panel that makes running a Linux VPS simple: deploy
 applications, manage servers, databases, domains and backups from one web UI.
 
-> **Status: pre-alpha.** Only the core foundation exists. Simple Panel cannot
-> manage a server yet, and there is no installer. Do not expose it to the
+> **Status: pre-alpha.** Simple Panel can show the health of your servers. It cannot
+> deploy applications or change a server yet, and there is no installer. Do not expose it to the
 > internet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exactly what works.
+
+## What works today
+
+- Connect several servers to one panel through a lightweight agent.
+- See CPU, memory, disk, network, uptime and system services for each server.
+- Accounts with roles, an audit log and background tasks.
 
 ## What is planned
 
-Server monitoring through a lightweight agent, application deployment from Git,
-Docker, reverse proxy and automatic TLS, databases, object storage, backups, and
-optional Kubernetes. [ROADMAP.md](ROADMAP.md) has the phases and their order.
+Docker-based application deployment from Git, images and Compose, reverse proxy and
+automatic TLS, databases, templates, backups, object storage and optional Kubernetes. [ROADMAP.md](ROADMAP.md) has the phases and their order.
 
 ## Design in brief
 
@@ -29,7 +34,8 @@ reasoning.
   [agent](docs/architecture/agent.md)
 - [Threat model](docs/security/threat-model.md) and
   [reporting a vulnerability](SECURITY.md)
-- [Running from source](docs/installation/from-source.md) and
+- [Running from source](docs/installation/from-source.md),
+  [installing the agent](docs/installation/agent.md) and
   [configuration](docs/configuration/README.md)
 - [API](docs/api/README.md)
 - [Contributing](CONTRIBUTING.md)

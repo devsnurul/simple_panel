@@ -8,8 +8,10 @@ Whoever controls Simple Panel controls every server it manages. Items marked
 1. Internet to control plane: everything received is untrusted.
 2. Control plane to database: trusted, but a leaked dump must not reveal passwords,
    sessions or credentials.
-3. Control plane to agent *(planned)*: each side authenticates the other.
-4. Agent to host *(planned)*: privileged, limited to typed operations.
+3. Control plane to agent: the agent proves its key, the control plane its TLS
+   certificate. Neither trusts the content the other sends.
+4. Agent to host: an unprivileged user limited to typed operations. A separate root
+   executor is *(planned)*.
 5. Deployed application to host *(planned)*: untrusted code.
 
 ## Threats and controls
@@ -27,7 +29,13 @@ Whoever controls Simple Panel controls every server it manages. Items marked
 | Losing all access | The last active owner cannot be demoted or deactivated |
 | Forged client address | Forwarding headers are used only from configured proxies |
 | Secrets in logs | Request bodies and query strings are not logged; tasks must not log secrets |
-| Command injection *(planned)* | Typed operations, argument lists, no shell |
+| Stolen or guessed enrollment token | 128 random bits or more, single use, 15 minutes, stored hashed, rate limited, enrollment audited |
+| Recorded agent sign-in used again | Signature over a fresh nonce for every connection |
+| Copied agent key | Key rotation, immediate revocation, only one connection per server |
+| Compromised managed server | It can only report about itself; reports are validated, size-limited and rate-limited |
+| Compromised control plane | The agent accepts registered operations only, validates input again and honors a local deny list |
+| Agent redirected to another host | HTTPS required, redirects refused |
+| Command injection | Typed operations, argument lists, no shell |
 | Request forgery through webhooks and Git URLs *(planned)* | Resolve, reject private ranges, pin the resolved address |
 | Path traversal *(planned)* | Go `os.Root` for all managed directories |
 | Stored credential theft *(planned)* | AES-256-GCM with a key kept outside the database |
@@ -36,8 +44,11 @@ Whoever controls Simple Panel controls every server it manages. Items marked
 
 ## Accepted for now
 
-- No multi-factor authentication. **Required before the first release that manages
-  a server.**
+- No multi-factor authentication. **Required before any operation that changes a
+  managed server.**
+- An enrollment token appears in the process list while the enroll command runs. It is
+  used up by that command.
+- TLS may end at a proxy in front of the control plane, which must then be trusted.
 - Someone with database write access can alter the audit trail.
 - Rate limits reset when the process restarts.
 - An attacker spread over many addresses is limited only per address.

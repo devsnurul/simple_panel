@@ -32,6 +32,7 @@ export default function UsersPage() {
             { header: "Name", cell: (u) => <><p className="font-medium">{u.name}</p><p className="text-muted">{u.email}</p></> },
             { header: "Role", cell: (u) => <span className="capitalize">{u.role}</span> },
             { header: "Status", cell: (u) => <Status color={u.active ? "text-good" : "text-muted"}>{u.active ? "active" : "deactivated"}</Status> },
+            { header: "Two-factor", cell: (u) => (u.two_factor ? "On" : <span className="text-muted">Off</span>) },
             { header: "Added", cell: (u) => formatTime(u.created_at) },
             {
               header: "Actions",
@@ -82,6 +83,8 @@ function AddUser({ allowed, onClose }: { allowed: readonly Role[]; onClose: () =
 function EditUser({ user, allowed, onClose }: { user: User; allowed: readonly Role[]; onClose: () => void }) {
   const [active, setActive] = useState(user.active);
   const save = useSave((form) => api.send<User>("PATCH", `/users/${user.id}`, { role: form.get("role"), active }), onClose);
+  const reset = useSave(async () => { await api.send("DELETE", `/users/${user.id}/two-factor`); return user; }, onClose);
+  const [resetting, setResetting] = useState(false);
   const deactivating = user.active && !active;
   return (
     <Dialog title={`Edit ${user.name}`} onClose={onClose}>
@@ -92,6 +95,17 @@ function EditUser({ user, allowed, onClose }: { user: User; allowed: readonly Ro
           Can sign in
         </label>
         {deactivating && <p role="status" className="text-sm text-bad">{user.name} will be signed out everywhere immediately.</p>}
+        {user.two_factor && (
+          <div className="space-y-2 border-t border-line pt-3 text-sm">
+            {resetting ? (
+              <>
+                <p>Turn off two-factor sign-in only if {user.name} lost their device and recovery codes, and you are sure who is asking.</p>
+                <Button variant="danger" disabled={reset.isPending} onClick={() => reset.mutate(new FormData())}>Turn off two-factor sign-in</Button>
+              </>
+            ) : <Button onClick={() => setResetting(true)}>Lost their device?</Button>}
+            <ErrorNote error={reset.error} />
+          </div>
+        )}
         <ErrorNote error={save.error} />
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>Cancel</Button>

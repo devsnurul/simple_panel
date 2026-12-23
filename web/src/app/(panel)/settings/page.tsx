@@ -2,6 +2,8 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import { Sessions } from "@/components/sessions";
+import { TwoFactor } from "@/components/two-factor";
 import { Button, ErrorNote, fieldErrors, Input, PageHeader, Panel, Select } from "@/components/ui";
 import { api, useAccount } from "@/lib/api";
 import { readTheme, setTheme, type Theme } from "@/lib/theme";
@@ -13,7 +15,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" description={`Your account: ${account?.email}`} />
-      <div className="max-w-md space-y-6">
+      <div className="max-w-2xl space-y-6">
         <Panel title="Appearance">
           <div className="p-4">
             <Select label="Theme" value={theme} onChange={(e) => { const next = e.target.value as Theme; setTheme(next); choose(next); }}>
@@ -23,6 +25,8 @@ export default function SettingsPage() {
             </Select>
           </div>
         </Panel>
+        <Panel title="Two-factor sign-in"><TwoFactor enabled={account?.two_factor ?? false} /></Panel>
+        <Panel title="Where you are signed in"><Sessions /></Panel>
         <Panel title="Password"><PasswordForm /></Panel>
       </div>
     </>
@@ -43,10 +47,10 @@ function PasswordForm() {
         const differs = values.get("new") !== values.get("repeat");
         setMismatch(differs);
         if (differs) return;
-        change.mutate({ current_password: values.get("current"), new_password: values.get("new") }, { onSuccess: () => form.reset() });
+        change.mutate({ password: values.get("current"), new_password: values.get("new") }, { onSuccess: () => form.reset() });
       }}
     >
-      <Input label="Current password" name="current" type="password" autoComplete="current-password" required error={errors.current_password} />
+      <Input label="Current password" name="current" type="password" autoComplete="current-password" required error={errors.password} />
       <Input label="New password" name="new" type="password" autoComplete="new-password" required minLength={12} error={errors.new_password} hint="At least 12 characters." />
       <Input label="Repeat new password" name="repeat" type="password" autoComplete="new-password" required error={mismatch ? "The passwords do not match." : undefined} />
       <ErrorNote error={change.error} />

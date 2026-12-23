@@ -9,6 +9,8 @@ import UsersPage from "@/app/(panel)/users/page";
 import ConnectPage from "@/app/connect/page";
 import LoginPage from "@/app/login/page";
 import { MetricChart } from "@/components/metric-chart";
+import { deviceName } from "@/components/sessions";
+import { TwoFactor } from "@/components/two-factor";
 import { Providers } from "@/components/providers";
 
 const replace = vi.fn();
@@ -17,7 +19,7 @@ let search = new URLSearchParams();
 vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/", useSearchParams: () => search }));
 
 const respond = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
-const account = (role: string, permissions: string[]) => ({ id: 1, name: "Ann", email: "a@example.com", role, active: true, created_at: "2026-01-01T00:00:00Z", permissions });
+const account = (role: string, permissions: string[]) => ({ id: 1, name: "Ann", email: "a@example.com", role, active: true, two_factor: false, created_at: "2026-01-01T00:00:00Z", permissions });
 const show = (ui: ReactNode) => render(<Providers>{ui}</Providers>);
 const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
 
@@ -35,6 +37,44 @@ test("login shows the server's message, then continues on success", async () => 
   fetchMock.mockResolvedValueOnce(respond(200, { data: account("viewer", []) }));
   await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
   await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+});
+
+test("login asks for a two-factor code and sends it with the password", async () => {
+  fetchMock.mockResolvedValueOnce(respond(401, { error: { code: "two_factor_required", message: "Enter the code." } }));
+  show(<LoginPage />);
+  await userEvent.type(screen.getByLabelText("Email"), "a@example.com");
+  await userEvent.type(screen.getByLabelText("Password"), "secret");
+  await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  await userEvent.type(await screen.findByLabelText("Two-factor code"), "111111");
+  expect(screen.queryByRole("alert")).toBeNull();
+  fetchMock.mockResolvedValueOnce(respond(422, { error: { code: "invalid_input", message: "Check.", fields: { code: "This code is not valid." } } }));
+  await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  expect(await screen.findByText("This code is not valid.")).toBeTruthy();
+  expect(JSON.parse(String(fetchMock.mock.lastCall![1]!.body))).toEqual({ email: "a@example.com", password: "secret", code: "111111" });
+});
+
+test("recovery codes stay open until the user has saved them", async () => {
+  fetchMock.mockImplementation(async (url) =>
+    respond(200, { data: url.endsWith("/confirm") ? { recovery_codes: ["AAAA-BBBB"] } : { secret: "KEY", uri: "otpauth://totp/x?secret=KEY" } }));
+  show(<TwoFactor enabled={false} />);
+  await userEvent.click(screen.getByRole("button", { name: "Set up two-factor sign-in" }));
+  await userEvent.type(screen.getByLabelText("Current password"), "secret");
+  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+  expect(await screen.findByText("KEY")).toBeTruthy();
+  await userEvent.type(screen.getByLabelText("Code"), "123456");
+  await userEvent.click(screen.getByRole("button", { name: "Turn on" }));
+  expect(await screen.findByText("AAAA-BBBB")).toBeTruthy();
+  const done = screen.getByRole("button", { name: "Done" }) as HTMLButtonElement;
+  expect(done.disabled).toBe(true);
+  await userEvent.click(screen.getByLabelText("I have saved these codes"));
+  await userEvent.click(done);
+  expect(screen.queryByText("AAAA-BBBB")).toBeNull();
+});
+
+test("devices get readable names", () => {
+  expect(deviceName("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 Edg/140.0")).toBe("Edge on Windows");
+  expect(deviceName("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")).toBe("Safari on iPhone");
+  expect(deviceName("curl/8")).toBe("Unknown device");
 });
 
 test("login returns to the consent page but nowhere else", async () => {

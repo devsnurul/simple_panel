@@ -11,8 +11,12 @@ export type User = {
   role: Role;
   active: boolean;
   created_at: string;
+  two_factor: boolean;
 };
 export type Account = User & { permissions: Permission[] };
+
+export type TwoFactorSetup = { secret: string; uri: string };
+export type Session = { id: number; created_at: string; last_seen_at: string; ip: string | null; user_agent: string; current: boolean };
 
 export type Task = {
   id: number;

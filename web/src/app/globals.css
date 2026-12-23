@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --canvas: #f6f7f7;
+  --surface: #ffffff;
+  --line: #dfe3e2;
+  --ink: #17211f;
+  --muted: #586663;
+  --accent: #0f766e;
+  --chart: #00897b;
+  --accent-ink: #ffffff;
+  --good: #15803d;
+  --warn: #a16207;
+  --bad: #b91c1c;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0e1413;
+  --surface: #161e1c;
+  --line: #2a3533;
+  --ink: #e6ecea;
+  --muted: #9aa8a5;
+  --accent: #2dd4bf;
+  --chart: #12a594;
+  --accent-ink: #06211d;
+  --good: #4ade80;
+  --warn: #facc15;
+  --bad: #f87171;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-chart: var(--chart);
+  --color-accent-ink: var(--accent-ink);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+}
+
+body {
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}

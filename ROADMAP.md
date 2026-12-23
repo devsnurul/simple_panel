@@ -1,31 +1,41 @@
 # Roadmap
 
-Current state is in [PROJECT_STATUS.md](PROJECT_STATUS.md). A phase starts when the
-previous one is usable.
+Current state is in [PROJECT_STATUS.md](PROJECT_STATUS.md). Milestones are built in
+order, and each must be usable before the next one starts.
 
-| Phase | Outcome | Contents |
+| Milestone | Outcome | Contents |
 |---|---|---|
-| 0 | Technical foundation | Audit, architecture, database, agent and security design |
-| 1 | Working application foundation | API, database, authentication, roles, audit, tasks, dashboard |
-| 2 | Manage a VPS | MFA, agent, enrollment, metrics, service health, live updates, first installer |
-| 3 | Host applications | Git deployment, runtimes, environment variables, build logs, rollback |
-| 4 | Containers and traffic | Docker, Compose, reverse proxy, domains, TLS |
-| 5 | Data | PostgreSQL, MySQL, Redis, MongoDB, object storage, backup and restore |
-| 6 | Advanced infrastructure | Kubernetes, load balancing, advanced monitoring |
-| 7 | Production release | Security audit, upgrade and recovery testing, release automation |
-
-Two changes from the original brief:
-
-- **The installer starts in Phase 2, not at the end.** It is central to the product
-  and needs testing against real servers from the first agent onwards.
-- **Phase 3 will build applications as containers**, so basic container support
-  moves there from Phase 4. Runtimes then never conflict with each other or with the
-  host. Phase 4 adds the container management UI.
+| MVP 1: Core platform | See the health of every server in one place | Control plane, dashboard, accounts and roles, agent, enrollment, multiple servers, health monitoring |
+| MVP 2: Application hosting | Put an application online with a domain and HTTPS | Docker, Git, Dockerfile and Compose deployment, profiles for Node.js, Next.js, PHP, Laravel and Python, reverse proxy, domains, automatic TLS |
+| MVP 3: Infrastructure services | Run what applications depend on, safely | PostgreSQL, MySQL, Redis, persistent volumes, backup and restore, deployment templates |
+| MVP 4: Advanced capabilities | Grow beyond the basics | Rust and Go profiles, object storage, Kubernetes, advanced monitoring, resource-level permissions, integrations |
+| Production release | Safe to depend on | External security review, upgrade and recovery testing, release automation |
 
 ## Next tasks, in order
 
-1. Invitations and password reset, session list, multi-factor authentication.
-2. WebSocket endpoint for task progress.
-3. Agent enrollment and connection.
-4. Metrics collection, rollups and server pages.
-5. Installer for Ubuntu LTS and Debian, tested on clean machines in CI.
+1. Installer for the control plane and agent, tested on clean
+   Ubuntu LTS and Debian machines.
+2. Restricted root executor for the agent. Operations that change a server must require
+   two-factor sign-in.
+3. Encrypted storage for environment variables and registry logins, on top of the existing
+   encryption.
+4. Docker provider: detect, list, inspect, logs, start, stop, restart.
+5. Deployment from an image, then a Dockerfile, Git and Compose.
+6. Reverse proxy provider, domains and certificates.
+7. Runtime profiles, starting with Node.js.
+
+## AI and MCP
+
+Official module, built alongside the milestones. A tool is added with the feature it
+uses, never before.
+
+| Phase | Contents | Depends on |
+|---|---|---|
+| 1 | Remote server, OAuth, tool registry, server and monitoring tools, dashboard | Done, except application inspection, which needs applications |
+| 2 | Docker, deployment, log, database, domain and certificate tools; more detailed permissions | MVP 2 and 3, basic approvals |
+| 3 | Configurable approval policies, local STDIO server, prompts, Kubernetes and backup tools, more audit tools | Phase 2, MVP 3 and 4 |
+| 4 | Workflows, resources, third-party integrations, wider client support | Phase 3 |
+
+No tool that changes something is released without approvals, even if its phase has begun.
+
+Invitations and self-service password reset follow once email delivery exists.

@@ -1,0 +1,36 @@
+# Simple Panel
+
+An open-source control panel that makes running a Linux VPS simple: deploy
+applications, manage servers, databases, domains and backups from one web UI.
+
+> **Status: pre-alpha.** Only the core foundation exists. Simple Panel cannot
+> manage a server yet, and there is no installer. Do not expose it to the
+> internet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exactly what works.
+
+## What is planned
+
+Server monitoring through a lightweight agent, application deployment from Git,
+Docker, reverse proxy and automatic TLS, databases, object storage, backups, and
+optional Kubernetes. [ROADMAP.md](ROADMAP.md) has the phases and their order.
+
+## Design in brief
+
+- One Go binary serves the API, runs background tasks and contains the web UI.
+- PostgreSQL is the only required service.
+- Managed servers run a separate agent that connects outwards and accepts only a
+  fixed set of validated operations, never arbitrary shell commands.
+
+Read [ARCHITECTURE.md](ARCHITECTURE.md) and [DECISIONS.md](DECISIONS.md) for the
+reasoning.
+
+## Documentation
+
+- [Architecture](ARCHITECTURE.md), [database](docs/architecture/database.md),
+  [agent](docs/architecture/agent.md)
+- [Threat model](docs/security/threat-model.md) and
+  [reporting a vulnerability](SECURITY.md)
+- [Contributing](CONTRIBUTING.md)
+
+## License
+
+[Apache License 2.0](LICENSE)

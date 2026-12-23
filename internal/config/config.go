@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/netip"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -14,6 +15,7 @@ import (
 type Config struct {
 	DatabaseURL    string
 	ListenAddr     string
+	PublicURL      string // without a trailing slash; empty when unknown
 	TrustedProxies []netip.Prefix
 	CookieSecure   bool
 	LogLevel       slog.Level
@@ -39,6 +41,15 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	if c.DatabaseURL == "" {
 		fail("DATABASE_URL", errors.New("is required"))
+	}
+	if raw := get("PUBLIC_URL", ""); raw != "" {
+		u, err := url.Parse(raw)
+		if err != nil || u.Host == "" || u.User != nil || strings.Trim(u.Path, "/") != "" || u.RawQuery != "" || u.Fragment != "" ||
+			(u.Scheme != "https" && !(u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1"))) {
+			fail("PUBLIC_URL", errors.New("must look like https://panel.example.com; http is allowed only for localhost"))
+		} else {
+			c.PublicURL = u.Scheme + "://" + strings.ToLower(u.Host)
+		}
 	}
 	for _, s := range strings.Split(get("TRUSTED_PROXIES", ""), ",") {
 		if s = strings.TrimSpace(s); s == "" {

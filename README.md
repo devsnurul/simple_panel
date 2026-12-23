@@ -29,6 +29,9 @@ reasoning.
   [agent](docs/architecture/agent.md)
 - [Threat model](docs/security/threat-model.md) and
   [reporting a vulnerability](SECURITY.md)
+- [Running from source](docs/installation/from-source.md) and
+  [configuration](docs/configuration/README.md)
+- [API](docs/api/README.md)
 - [Contributing](CONTRIBUTING.md)
 
 ## License

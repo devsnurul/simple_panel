@@ -28,10 +28,10 @@ Browser ──HTTPS──> reverse proxy ──> simplepanel (control plane) ─
 cmd/simplepanel/     entry point and CLI commands
 internal/config/     environment configuration
 internal/database/   connection pool and embedded SQL migrations
-internal/auth/       passwords and sessions
-internal/users/      accounts, roles and permissions
+internal/identity/   accounts, passwords, sessions, roles and permissions
 internal/audit/      append-only audit trail
 internal/tasks/      durable background task queue
+internal/maintenance/ daily removal of expired data
 internal/httpapi/    routing, middleware, handlers
 internal/webui/      embedded web UI and its security headers
 web/                 Next.js source

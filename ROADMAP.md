@@ -1,31 +1,27 @@
 # Roadmap
 
-Current state is in [PROJECT_STATUS.md](PROJECT_STATUS.md). A phase starts when the
-previous one is usable.
+Current state is in [PROJECT_STATUS.md](PROJECT_STATUS.md). Milestones are built in
+order, and each must be usable before the next one starts.
 
-| Phase | Outcome | Contents |
+| Milestone | Outcome | Contents |
 |---|---|---|
-| 0 | Technical foundation | Audit, architecture, database, agent and security design |
-| 1 | Working application foundation | API, database, authentication, roles, audit, tasks, dashboard |
-| 2 | Manage a VPS | MFA, agent, enrollment, metrics, service health, live updates, first installer |
-| 3 | Host applications | Git deployment, runtimes, environment variables, build logs, rollback |
-| 4 | Containers and traffic | Docker, Compose, reverse proxy, domains, TLS |
-| 5 | Data | PostgreSQL, MySQL, Redis, MongoDB, object storage, backup and restore |
-| 6 | Advanced infrastructure | Kubernetes, load balancing, advanced monitoring |
-| 7 | Production release | Security audit, upgrade and recovery testing, release automation |
-
-Two changes from the original brief:
-
-- **The installer starts in Phase 2, not at the end.** It is central to the product
-  and needs testing against real servers from the first agent onwards.
-- **Phase 3 will build applications as containers**, so basic container support
-  moves there from Phase 4. Runtimes then never conflict with each other or with the
-  host. Phase 4 adds the container management UI.
+| MVP 1: Core platform | See the health of every server in one place | Control plane, dashboard, accounts and roles, agent, enrollment, multiple servers, health monitoring |
+| MVP 2: Application hosting | Put an application online with a domain and HTTPS | Docker, Git, Dockerfile and Compose deployment, profiles for Node.js, Next.js, PHP, Laravel and Python, reverse proxy, domains, automatic TLS |
+| MVP 3: Infrastructure services | Run what applications depend on, safely | PostgreSQL, MySQL, Redis, persistent volumes, backup and restore, deployment templates |
+| MVP 4: Advanced capabilities | Grow beyond the basics | Rust and Go profiles, object storage, Kubernetes, advanced monitoring, resource-level permissions, integrations |
+| Production release | Safe to depend on | External security review, upgrade and recovery testing, release automation |
 
 ## Next tasks, in order
 
-1. Invitations and password reset, session list, multi-factor authentication.
-2. WebSocket endpoint for task progress.
-3. Agent enrollment and connection.
-4. Metrics collection, rollups and server pages.
-5. Installer for Ubuntu LTS and Debian, tested on clean machines in CI.
+1. Multi-factor authentication and a session list. **Required before any operation
+   that changes a managed server.**
+2. Installer and signed releases for the control plane and agent, tested on clean
+   Ubuntu LTS and Debian machines.
+3. Restricted root executor for the agent.
+4. Encrypted secret storage, needed for environment variables and registry logins.
+5. Docker provider: detect, list, inspect, logs, start, stop, restart.
+6. Deployment from an image, then a Dockerfile, Git and Compose.
+7. Reverse proxy provider, domains and certificates.
+8. Runtime profiles, starting with Node.js.
+
+Invitations and self-service password reset follow once email delivery exists.

@@ -1,16 +1,19 @@
 # Architecture
 
-Simple Panel is a modular monolith plus one agent per managed server. Parts
-marked *(planned)* are designed but not built.
+Simple Panel is Docker-first and manages many servers from one place: a control plane,
+built as a modular monolith, plus one agent per managed server. Parts marked
+*(planned)* are designed but not built. The reasoning is in [DECISIONS.md](DECISIONS.md).
 
 ```text
 Browser ──HTTPS──> reverse proxy ──> simplepanel (control plane) ──> PostgreSQL
-                                      ├─ embedded web UI
-                                      ├─ REST API  /api/v1
-                                      └─ task workers
-                                             ▲
-                                             │ outbound TLS connection (planned)
-                                      simplepanel-agent, one per server (planned)
+                        ▲             ├─ embedded web UI
+                        │             ├─ REST API  /api/v1
+                        │             ├─ agent hub
+                        │             └─ task workers
+                        │
+                        └── outbound WebSocket over TLS ── simplepanel-agent, one per server
+                                                            └─ root executor (planned)
+                                                                └─ Docker, proxy, system (planned)
 ```
 
 ## Components
@@ -20,16 +23,20 @@ Browser ──HTTPS──> reverse proxy ──> simplepanel (control plane) ─
 | Web UI | Next.js static export, TypeScript, Tailwind, TanStack Query | Presentation only. It hides what a user may not do, but enforces nothing. |
 | Control plane | Go, `net/http`, pgx | Authentication, authorization, business logic, audit, task coordination |
 | Database | PostgreSQL | All durable state, including the task queue |
-| Agent *(planned)* | Go | Metrics and a fixed set of typed operations. See [agent design](docs/architecture/agent.md). |
+| Agent | Go | Health metrics and a fixed set of typed operations. See [agent](docs/architecture/agent.md). |
 
 ## Code layout
 
 ```text
-cmd/simplepanel/     entry point and CLI commands
+cmd/simplepanel/       control plane entry point and CLI commands
+cmd/simplepanel-agent/ agent entry point
 internal/config/     environment configuration
 internal/database/   connection pool and embedded SQL migrations
 internal/identity/   accounts, passwords, sessions, roles and permissions
 internal/audit/      append-only audit trail
+internal/agentproto/ messages and operations shared by control plane and agent
+internal/servers/    managed servers, enrollment, metrics, agent connections
+internal/agent/      agent: key storage, connection, metrics, operations
 internal/tasks/      durable background task queue
 internal/maintenance/ daily removal of expired data
 internal/httpapi/    routing, middleware, handlers
@@ -58,11 +65,31 @@ payload, status, progress, attempts, timeout and optional idempotency key.
 - Failures retry with exponential backoff up to the task's limit.
 - Kinds are registered in code. The API cannot submit an arbitrary kind.
 
-## Provider interfaces *(planned)*
+## Security boundaries
 
-Container runtime, proxy, database, storage, DNS and backup integrations will sit
-behind interfaces. Each interface is introduced together with its first real
-implementation, because an interface designed without one is usually wrong.
+| Component | Runs as | May |
+|---|---|---|
+| Control plane | Unprivileged user | Reach its database and answer agents. It holds no login or key for any server. |
+| Agent | Unprivileged user | Read system state and perform operations from the registry |
+| Root executor *(planned)* | Root, local socket only | Perform typed privileged operations for the agent |
+| Application containers *(planned)* | Unprivileged, resource-limited | Reach their own networks and volumes, never the Docker socket |
+| Users | Role | What their permissions allow, checked by the control plane |
+
+The agent does not rely on the control plane having validated a request.
+
+## Application hosting *(planned)*
+
+Docker is the default engine. A deployment starts from an image, a Dockerfile, a Compose
+file or a Git repository. A profile per technology defines its build, start command,
+port, health check, storage, limits and logging. Native deployment is an explicit choice
+where it has a real benefit. Templates are versioned files that prefill a deployment;
+they use the same path as any other.
+
+## Providers *(planned)*
+
+Container runtimes, proxies, databases, storage, Kubernetes, DNS, TLS, backup,
+notification and monitoring sit behind interfaces with compiled-in providers. See
+[decision 12](DECISIONS.md).
 
 ## API conventions
 

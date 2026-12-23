@@ -56,3 +56,65 @@ Managed servers need no open inbound port and work behind NAT. See the
 Permissive, with an explicit patent grant. It allows others to offer Simple Panel
 as a hosted service without sharing changes; AGPL-3.0 would prevent that. Changing
 this after accepting outside contributions requires every contributor's consent.
+
+## 10. One control plane manages many servers through agents
+
+Official product decision. Each server has its own identity, key, status,
+capabilities, metrics and task history. The machine running the control plane is
+managed through an agent like any other.
+
+## 11. Docker is the default way to run applications
+
+Official product decision. Containers give the same environment on every
+distribution, isolation, resource limits and simple rollback. Native deployment stays
+possible where it has a real benefit, as an explicit choice. Kubernetes is optional
+and nothing may depend on it.
+
+## 12. Providers sit behind interfaces and are compiled in
+
+Core code depends on an interface for container runtime, proxy, database, storage,
+Kubernetes, DNS, TLS, backup, notification and monitoring. Each provider supplies
+capability detection, configuration validation, health checks, version limits, tests
+and documentation. An interface is written together with its first provider, because
+one designed without an implementation is usually wrong. Third-party plugins are not
+supported until there is a permission model and a security boundary for them.
+
+## 13. Deployment templates are versioned data files
+
+Templates are a core feature. They live in the repository as declarative files checked
+against a schema in CI, not as code, so they can be reviewed and later supplied by
+users without running anything untrusted. Built in MVP 3 on top of the deployment
+engine from MVP 2.
+
+## 14. Keep the Go layout; map the target structure onto it
+
+The target structure is logical, not literal. Moving working code would add churn and
+no benefit, and Go's `internal/` directory enforces boundaries that `apps/` does not.
+
+| Target | Here |
+|---|---|
+| `apps/api`, `apps/agent` | `cmd/simplepanel`, `cmd/simplepanel-agent` and `internal/` |
+| `apps/dashboard`, `packages/ui` | `web/` |
+| `packages/schemas`, `packages/shared` | `internal/agentproto`, `internal/httpapi/openapi.json` |
+| `providers/*` | `internal/providers/*`, with the first provider |
+| `templates/`, `installers/` | Same names, when they have content |
+
+## 15. The agent speaks JSON over one outbound WebSocket
+
+It passes through ordinary HTTPS proxies, carries messages in both directions and is
+easy to inspect. gRPC would add generated code and proxy problems for no gain at this
+message rate. Agents sign a fresh challenge with an Ed25519 key for every connection,
+so a recorded exchange is useless later. *Dependency:* `github.com/coder/websocket`,
+which has none of its own.
+
+## 16. All agent actions come from one operation registry
+
+An operation is a Go value holding its identifier, typed input and output with
+validation, permission and timeout. The control plane and agent compile against the
+same definition and both validate. There is deliberately no generic command operation.
+
+## 17. Metrics are one row per server and minute, kept for seven days
+
+At most 10,080 small rows per server, so PostgreSQL needs neither an extension nor
+rollups. Charts average rows into at most 120 points when read. *Revisit* when longer
+history is needed.
